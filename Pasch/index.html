@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pasch</title>
+<meta name="description" content="A browser dice game: five dice, three rolls a turn, thirteen boxes to fill. Play alone, against computer opponents, or pass-and-play with friends. English and German.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--rim:#5b3722;--felt:#1c6a43;--felt2:#0e4128;--ink:#f6f0e4;--mute:#cfc4b1;--brass:#e6b955;--hot:#ff6b57;--paper:#f7f2e8;--pen:#1d4fa8;--ds:clamp(50px,13vw,82px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;background:#2a1a10 repeating-linear-gradient(90deg,#2a1a10 0 18px,#2f1d12 18px 31px,#28180e 31px 44px);min-height:100vh}
+h1,h2,h3{font-family:Bitter,Georgia,serif;line-height:1.05;margin:0}
+header{max-width:1180px;margin:0 auto;padding:14px max(16px,3vw) 10px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,46px);font-weight:800;color:var(--brass)}
+header small{display:block;font:14px Inter,sans-serif;color:var(--mute)}
+#chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#00000040;border:1px solid #ffffff22;border-radius:12px;padding:4px 12px;font-size:14px;color:var(--mute)}
+.chip b{display:block;font:800 20px Bitter,serif;color:var(--ink)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--paper);color:#2a1a10;cursor:pointer}
+button.pri{background:var(--brass)}
+button.ghost{background:#00000040;color:var(--ink);border:1px solid #ffffff30}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a.home{display:inline-flex;align-items:center;font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;background:#00000040;color:var(--ink);border:1px solid #ffffff30;text-decoration:none}
+
+main{max-width:1180px;margin:0 auto;padding:0 max(16px,3vw) 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,460px);gap:18px;align-items:start}
+#play{display:flex;flex-direction:column;gap:14px}
+#tray{border-radius:34px;border:12px solid var(--rim);background:radial-gradient(ellipse at 50% 35%,#2b8a5a,var(--felt) 50%,var(--felt2));box-shadow:inset 0 0 70px #00000080,inset 0 0 0 2px #ffffff14,0 16px 34px #00000090;padding:clamp(18px,4vw,40px) 14px;display:flex;flex-direction:column;align-items:center;gap:22px}
+#who{font:800 clamp(22px,3vw,28px) Bitter,serif;text-align:center}
+#who small{display:block;font:600 14px Inter,sans-serif;color:var(--mute);margin-top:4px}
+#dice{display:flex;gap:clamp(8px,2vw,18px);justify-content:center;flex-wrap:wrap;padding:22px 0 14px}
+.die{all:unset;box-sizing:border-box;position:relative;width:var(--ds);height:var(--ds);border-radius:calc(var(--ds)*.2);background:linear-gradient(150deg,#fffdf7,#e9e0cf);box-shadow:inset 0 -4px 0 #0000001f,0 4px 10px #0007;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--ds)*.14);transition:transform .18s,box-shadow .18s,opacity .2s}
+.die i{width:calc(var(--ds)*.17);height:calc(var(--ds)*.17);border-radius:50%;background:#2a1a10;place-self:center;box-shadow:inset 0 2px 2px #0008}
+.die[data-mine]{cursor:pointer}
+.die[data-mine]:hover{transform:translateY(-4px)}
+.die.held{transform:translateY(-16px);box-shadow:0 0 0 4px var(--brass),0 10px 16px #0008}
+.die.held::after{content:attr(data-held);position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);font:600 12px Inter,sans-serif;background:var(--brass);color:#2a1a10;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.die.idle{opacity:.35}
+.die.tumble{animation:tumble .42s ease-out}
+.die:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}30%{transform:rotate(-140deg) translateY(-22px)}70%{transform:rotate(-300deg) translateY(-6px)}100%{transform:rotate(-360deg)}}
+#controls{display:flex;flex-direction:column;align-items:center;gap:10px}
+#roll{min-height:54px;padding:0 34px;font-size:19px;border-radius:14px;background:var(--brass);box-shadow:0 4px 0 #8a6a22}
+#roll:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #8a6a22}
+#pips{display:flex;gap:8px}
+#pips span{width:12px;height:12px;border-radius:50%;border:2px solid var(--brass)}
+#pips span.on{background:var(--brass)}
+#bar{min-height:62px;background:#00000038;border-radius:18px;padding:12px 16px;display:flex;align-items:center;justify-content:center;text-align:center}
+#bar p{margin:0}
+#bar .warn{color:#ffb4a8}
+.keys{font-size:13px;color:var(--mute);text-align:center;margin:0}
+kbd{font:600 12px Inter,sans-serif;background:#00000050;border:1px solid #ffffff30;border-radius:5px;padding:0 5px}
+
+/* score pad */
+#pad{background:var(--paper);color:#2a1a10;border-radius:14px;box-shadow:0 16px 34px #00000090;padding:14px 12px 10px;overflow-x:auto}
+#pad h2{font-size:22px;padding:0 6px 8px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:0 6px;height:34px;border-bottom:1px solid #2a1a1020;text-align:center;white-space:nowrap}
+th[scope=row]{text-align:left;font-weight:600;white-space:normal;line-height:1.15}
+th[scope=row] small{display:block;font-weight:400;font-size:11.5px;color:#6b5d4d}
+thead th{font:800 15px Bitter,serif;border-bottom:2px solid #2a1a10;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+td{font:600 17px Inter,sans-serif;color:var(--pen)}
+.cur{background:#e6b95530}
+thead th.cur{background:var(--brass)}
+tr.sum th,tr.sum td{background:#2a1a100c;color:#2a1a10;font-weight:800}
+tr.sum td{font-family:Bitter,serif}
+tr.sum.cut th,tr.sum.cut td{border-bottom:2px solid #2a1a10}
+tr.grand th,tr.grand td{font-size:19px;background:#2a1a101a}
+td small{font:600 12px Inter,sans-serif;color:#6b5d4d}
+td.just{animation:ink 1.2s ease-out}
+@keyframes ink{from{background:#e6b955}}
+.opt{all:unset;box-sizing:border-box;display:block;width:100%;min-width:40px;height:28px;line-height:24px;border:2px dashed #1c6a4370;border-radius:8px;color:#1c6a43;font:600 16px Inter,sans-serif;cursor:pointer}
+.opt:hover,.opt:focus-visible{background:#1c6a43;color:#fff;border-style:solid}
+.opt.zero{color:#8a7d6c;border-color:#8a7d6c55}
+.opt.zero:hover,.opt.zero:focus-visible{background:#8a7d6c;color:#fff}
+.opt.armed,.opt.armed:hover{background:#c0262f;border:2px solid #c0262f;color:#fff}
+.opt.top{border-color:#1c6a43;background:#1c6a4318}
+
+/* modal */
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:10}
+#modal.open{display:grid}
+.sheet{background:var(--paper);color:#2a1a10;border-radius:18px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:22px clamp(16px,4vw,30px)}
+.sheet h2{font-size:clamp(26px,4vw,36px);margin-bottom:10px}
+.sheet h3{font-size:18px;margin:16px 0 4px}
+.sheet p,.sheet li{font-size:16px;margin:4px 0}
+.sheet ul{padding-left:20px;margin:4px 0}
+.sheet .mrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+.sheet button{background:#2a1a10;color:var(--paper)}
+.sheet button.pri{background:var(--brass);color:#2a1a10}
+.sheet button.lite{background:#2a1a1014;color:#2a1a10}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:8px 0}
+.prow input,.prow select{font:16px Inter,sans-serif;min-height:44px;border-radius:10px;padding:0 10px;border:1px solid #2a1a1040;background:#fff;color:#2a1a10}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px}
+.check input{width:20px;height:20px;margin-top:2px;flex:none}
+.rank{list-style:none;padding:0;margin:8px 0}
+.rank li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;font:600 18px Inter,sans-serif}
+.rank li:first-child{background:#e6b95560;font-size:21px}
+.rank b{font-family:Bitter,serif}
+.note{color:#6b5d4d;font-size:15px}
+
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){
+ #tray{border-width:8px;border-radius:24px}
+ table{font-size:13.5px}
+ th,td{padding:0 4px}
+ td{font-size:15px}
+ .keys{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pasch<small id="sub"></small></h1>
+  <div id="chips"></div>
+  <nav>
+    <a class="home" id="b-home" href="../index.html#games"></a>
+    <button class="ghost" id="b-rules" type="button"></button>
+    <button class="ghost" id="b-new" type="button"></button>
+    <button class="ghost" id="b-lang" type="button"></button>
+  </nav>
+</header>
+<main>
+  <div id="play">
+    <section id="tray">
+      <div id="who"></div>
+      <div id="dice"></div>
+      <div id="controls">
+        <button id="roll" type="button"></button>
+        <div id="pips" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+    </section>
+    <div id="bar" aria-live="polite"><p></p></div>
+    <p class="keys" id="keys"></p>
+  </div>
+  <section id="pad"><h2 id="padH"></h2><table id="sheet"></table></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="sheet" id="mbody"></div></div>
+
+<script>
+'use strict';
+const KEY = 'pasch-state-v1', LKEY = 'site-lang', BKEY = 'pasch-best';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- texts ---------- */
+const TEXT = {
+  de: {
+    sub: 'Fünf Würfel, drei Würfe, dreizehn Felder',
+    home: '← Spiele', homeAria: 'Zurück zu allen Spielen',
+    rulesB: 'Regeln', newB: 'Neues Spiel', langB: 'English', langAria: 'Switch to English',
+    you: 'Du', player: n => `Spieler ${n}`, cpu: 'Computer', human: 'Mensch',
+    round: 'Runde', best: 'Bestwert', pad: 'Spielblock',
+    cats: { 1: 'Einser', 2: 'Zweier', 3: 'Dreier', 4: 'Vierer', 5: 'Fünfer', 6: 'Sechser', '3k': 'Dreierpasch', '4k': 'Viererpasch', fh: 'Full House', ss: 'Kleine Straße', ls: 'Große Straße', yz: 'Fünferpasch', ch: 'Chance' },
+    hints: { 1: 'nur Einsen zählen', 2: 'nur Zweien', 3: 'nur Dreien', 4: 'nur Vieren', 5: 'nur Fünfen', 6: 'nur Sechsen', '3k': 'Summe aller Augen', '4k': 'Summe aller Augen', fh: '25 Punkte', ss: '30 Punkte', ls: '40 Punkte', yz: '50 Punkte', ch: 'Summe aller Augen' },
+    upSum: 'Summe oben', bonus: 'Bonus', bonusHint: 'ab 63 Punkten: 35', upTot: 'Gesamt oben', yb: 'Extra-Pasch', ybHint: 'je 100', lowTot: 'Gesamt unten', total: 'Endsumme',
+    missing: n => `noch ${n}`,
+    roll: 'Würfeln', rollAgain: n => `Nochmal (${n} übrig)`, noRolls: 'Feld wählen',
+    rolls: n => `Wurf ${n} von 3`, turnOf: n => n === TEXT.de.you ? 'Du bist dran' : `${n} ist dran`, aiTurn: n => `${n} würfelt`,
+    held: 'gehalten', dieAria: (i, v, h) => `Würfel ${i}: ${v}${h ? ', gehalten' : ''}`,
+    m: {
+      start: n => n === TEXT.de.you ? 'Du fängst an. Würfle!' : `${n} fängt an.`,
+      first: () => 'Würfle, um deinen Zug zu beginnen.',
+      rolled: r => r < 3 ? 'Tippe Würfel an, um sie zu halten, und würfle nochmal. Oder trag direkt ein Feld ein.' : 'Keine Würfe mehr. Wähle ein Feld im Spielblock.',
+      aiRoll: n => `${n} würfelt …`,
+      aiScore: (n, v, c) => `${n} trägt ${v} bei ${TEXT.de.cats[c]} ein.`,
+      youScore: (n, v, c) => `${n === TEXT.de.you ? 'Du trägst' : n + ' trägt'} ${v} bei ${TEXT.de.cats[c]} ein.`,
+      armed: c => `Nochmal anklicken, um ${TEXT.de.cats[c]} mit 0 zu streichen.`,
+      joker: () => 'Extra-Fünferpasch! +100 Bonus, und er zählt als Joker.',
+      over: () => 'Spiel vorbei.'
+    },
+    keys: '<kbd>Leertaste</kbd> würfeln · <kbd>1</kbd>–<kbd>5</kbd> Würfel halten',
+    setupH: 'Neues Spiel', setupP: 'Bis zu vier Spieler. Mehrere Menschen spielen abwechselnd an diesem Gerät.',
+    name: 'Name', type: 'Art', remove: 'Entfernen', add: '+ Spieler', jokerL: 'Extra-Fünferpasch zählt: +100 Bonus und Joker-Regel (siehe Regeln)', go: "Los geht's", cancel: 'Abbrechen',
+    overH: 'Endstand', again: 'Nochmal', close: 'Schließen', newBest: 'Neuer Bestwert!',
+    rulesH: 'So wird gespielt',
+    rules: `<p>Jeder Spieler hat pro Zug bis zu drei Würfe mit fünf Würfeln. Nach jedem Wurf kannst du beliebige Würfel halten und den Rest neu werfen. Danach musst du genau ein freies Feld im Spielblock ausfüllen, auch wenn es nur 0 Punkte bringt. Nach 13 Runden sind alle Felder voll, und die höchste Endsumme gewinnt.</p>
+<h3>Oberer Block</h3><p>Einser bis Sechser: Es zählen nur die Augen der passenden Würfel. Drei Vieren bei Vierer ergeben 12. Wer oben mindestens 63 Punkte schafft (das sind dreimal jede Zahl), bekommt 35 Bonuspunkte.</p>
+<h3>Unterer Block</h3><ul>
+<li><b>Dreierpasch</b>: mindestens drei gleiche. Zählt die Summe aller Würfel.</li>
+<li><b>Viererpasch</b>: mindestens vier gleiche. Summe aller Würfel.</li>
+<li><b>Full House</b>: drei gleiche und zwei gleiche. 25 Punkte.</li>
+<li><b>Kleine Straße</b>: vier aufeinanderfolgende Zahlen. 30 Punkte.</li>
+<li><b>Große Straße</b>: fünf aufeinanderfolgende Zahlen. 40 Punkte.</li>
+<li><b>Fünferpasch</b>: fünf gleiche. 50 Punkte.</li>
+<li><b>Chance</b>: beliebige Würfel. Summe aller Würfel.</li></ul>
+<h3>Extra-Fünferpasch (optional)</h3><p>Wenn die Regel beim Spielstart an ist und du schon 50 beim Fünferpasch stehen hast, bringt jeder weitere Fünferpasch 100 Bonuspunkte. Außerdem ist er ein Joker: Ist das passende obere Feld noch frei, musst du ihn dort eintragen. Sonst darfst du ihn in ein beliebiges freies unteres Feld eintragen, wobei Full House, Straßen die vollen Punkte bringen. Ist unten auch alles voll, streichst du ein oberes Feld.</p>
+<h3>Bedienung</h3><p>Würfel anklicken hält sie fest. Im Spielblock siehst du nach jedem Wurf, was jedes freie Feld bringen würde. Ein Feld mit 0 Punkten musst du zweimal anklicken. Das Spiel wird automatisch gespeichert.</p>`
+  },
+  en: {
+    sub: 'Five dice, three rolls, thirteen boxes',
+    home: '← Games', homeAria: 'Back to all games',
+    rulesB: 'Rules', newB: 'New game', langB: 'Deutsch', langAria: 'Auf Deutsch umschalten',
+    you: 'You', player: n => `Player ${n}`, cpu: 'Computer', human: 'Human',
+    round: 'Round', best: 'Best', pad: 'Score pad',
+    cats: { 1: 'Ones', 2: 'Twos', 3: 'Threes', 4: 'Fours', 5: 'Fives', 6: 'Sixes', '3k': 'Three of a kind', '4k': 'Four of a kind', fh: 'Full house', ss: 'Small straight', ls: 'Large straight', yz: 'Five of a kind', ch: 'Chance' },
+    hints: { 1: 'count ones only', 2: 'twos only', 3: 'threes only', 4: 'fours only', 5: 'fives only', 6: 'sixes only', '3k': 'sum of all dice', '4k': 'sum of all dice', fh: '25 points', ss: '30 points', ls: '40 points', yz: '50 points', ch: 'sum of all dice' },
+    upSum: 'Upper sum', bonus: 'Bonus', bonusHint: '35 at 63 or more', upTot: 'Upper total', yb: 'Extra fives', ybHint: '100 each', lowTot: 'Lower total', total: 'Grand total',
+    missing: n => `${n} to go`,
+    roll: 'Roll', rollAgain: n => `Roll again (${n} left)`, noRolls: 'Pick a box',
+    rolls: n => `Roll ${n} of 3`, turnOf: n => n === TEXT.en.you ? 'Your turn' : `${n}'s turn`, aiTurn: n => `${n} is rolling`,
+    held: 'held', dieAria: (i, v, h) => `Die ${i}: ${v}${h ? ', held' : ''}`,
+    m: {
+      start: n => n === TEXT.en.you ? 'You go first. Roll!' : `${n} goes first.`,
+      first: () => 'Roll to start your turn.',
+      rolled: r => r < 3 ? 'Tap dice to hold them, then roll again. Or score a box right away.' : 'No rolls left. Pick a box on the score pad.',
+      aiRoll: n => `${n} is rolling …`,
+      aiScore: (n, v, c) => `${n} scores ${v} in ${TEXT.en.cats[c]}.`,
+      youScore: (n, v, c) => `${n} scored ${v} in ${TEXT.en.cats[c]}.`,
+      armed: c => `Click again to scratch ${TEXT.en.cats[c]} for 0.`,
+      joker: () => 'Extra five of a kind! +100 bonus, and it counts as a joker.',
+      over: () => 'Game over.'
+    },
+    keys: '<kbd>Space</kbd> roll · <kbd>1</kbd>–<kbd>5</kbd> hold dice',
+    setupH: 'New game', setupP: 'Up to four players. Several humans take turns on this device.',
+    name: 'Name', type: 'Type', remove: 'Remove', add: '+ Player', jokerL: 'Extra five of a kind counts: +100 bonus and joker rule (see Rules)', go: 'Start', cancel: 'Cancel',
+    overH: 'Final scores', again: 'Play again', close: 'Close', newBest: 'New best score!',
+    rulesH: 'How to play',
+    rules: `<p>On your turn you get up to three rolls of five dice. After each roll you may hold any dice and reroll the rest. Then you must fill exactly one open box on the score pad, even if it scores 0. After 13 rounds every box is full and the highest grand total wins.</p>
+<h3>Upper section</h3><p>Ones to Sixes: only dice showing that number count. Three fours in Fours score 12. Reach at least 63 in the upper section (three of each number) for a 35-point bonus.</p>
+<h3>Lower section</h3><ul>
+<li><b>Three of a kind</b>: at least three the same. Scores the sum of all dice.</li>
+<li><b>Four of a kind</b>: at least four the same. Sum of all dice.</li>
+<li><b>Full house</b>: three of one number and two of another. 25 points.</li>
+<li><b>Small straight</b>: four numbers in a row. 30 points.</li>
+<li><b>Large straight</b>: five numbers in a row. 40 points.</li>
+<li><b>Five of a kind</b>: all five the same. 50 points.</li>
+<li><b>Chance</b>: any dice. Sum of all dice.</li></ul>
+<h3>Extra five of a kind (optional)</h3><p>If the rule is on when the game starts and you already have 50 in Five of a kind, every further five of a kind earns a 100-point bonus. It is also a joker: if the matching upper box is open you must use it there. Otherwise you may put it in any open lower box, and full house and the straights score their full points. If the lower section is full too, you scratch an upper box.</p>
+<h3>Controls</h3><p>Click a die to hold it. After each roll the score pad shows what every open box would score. A box that would score 0 needs a second click. The game saves itself as you play.</p>`
+  }
+};
+let L = 'de';
+const tt = () => TEXT[L];
+
+/* ---------- rules ---------- */
+const UP = ['1', '2', '3', '4', '5', '6'], LOW = ['3k', '4k', 'fh', 'ss', 'ls', 'yz', 'ch'], CATS = [...UP, ...LOW];
+const FIX = { fh: 25, ss: 30, ls: 40 };
+const AI_NAMES = ['Greta', 'Otto', 'Lotte'];
+let S = null;
+
+function counts(d) { const c = [0, 0, 0, 0, 0, 0, 0]; for (const v of d) c[v]++; return c; }
+const isFive = d => d.length === 5 && d.every(v => v === d[0]);
+function raw(cat, d) {
+  const c = counts(d), sum = d.reduce((a, b) => a + b, 0);
+  switch (cat) {
+    case '3k': return c.some(x => x >= 3) ? sum : 0;
+    case '4k': return c.some(x => x >= 4) ? sum : 0;
+    case 'fh': return c.includes(3) && c.includes(2) ? 25 : 0;
+    case 'ss': return [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]].some(r => r.every(v => c[v])) ? 30 : 0;
+    case 'ls': return [[1, 2, 3, 4, 5], [2, 3, 4, 5, 6]].some(r => r.every(v => c[v])) ? 40 : 0;
+    case 'yz': return c.includes(5) ? 50 : 0;
+    case 'ch': return sum;
+    default: return c[+cat] * +cat;
+  }
+}
+// Joker applies only with the optional rule, to a five of a kind, once the Five-of-a-kind box is filled.
+function joker(p, d) {
+  if (!S.joker || !isFive(d) || p.sc.yz == null) return null;
+  const up = String(d[0]);
+  return { forced: p.sc[up] == null ? up : null };
+}
+function score(p, cat, d) { const j = joker(p, d); return j && FIX[cat] ? FIX[cat] : raw(cat, d); }
+function allowed(p, cat, d) {
+  if (p.sc[cat] != null) return false;
+  const j = joker(p, d);
+  if (!j) return true;
+  if (j.forced) return cat === j.forced;
+  return LOW.includes(cat) || !LOW.some(k => p.sc[k] == null);
+}
+function totals(p) {
+  const up = UP.reduce((a, k) => a + (p.sc[k] || 0), 0), bonus = up >= 63 ? 35 : 0;
+  const low = LOW.reduce((a, k) => a + (p.sc[k] || 0), 0), yb = (p.yb || 0) * 100;
+  return { up, bonus, upT: up + bonus, low, yb, lowT: low + yb, total: up + bonus + low + yb };
+}
+const filled = p => CATS.every(k => p.sc[k] != null);
+const round = () => Math.min(13, Math.min(...S.players.map(p => CATS.filter(k => p.sc[k] != null).length)) + 1);
+function pname(i) {
+  const p = S.players[i];
+  if (p.name) return p.name;
+  const humans = S.players.filter(q => !q.ai && !q.name);
+  return humans.length === 1 ? tt().you : tt().player(i + 1);
+}
+
+/* ---------- computer player ----------
+   Dice are treated as sorted multisets (252 possible rolls). For every set of
+   kept dice we know the chance of each result, so the computer can look two
+   rerolls ahead exactly and keep the dice with the best expected outcome. */
+function multisets(n, min = 1) { if (!n) return [[]]; const out = []; for (let v = min; v <= 6; v++) for (const r of multisets(n - 1, v)) out.push([v, ...r]); return out; }
+const FAC = [1, 1, 2, 6, 24, 120];
+const K = a => a.join('');
+const toDice = k => k ? k.split('').map(Number) : [];
+const DIST = [0, 1, 2, 3, 4, 5].map(n => multisets(n).map(a => [a, FAC[n] / counts(a).reduce((x, c) => x * FAC[c], 1) / 6 ** n]));
+const TRANS = {};
+for (let m = 0; m <= 5; m++) for (const k of multisets(m)) TRANS[K(k)] = DIST[5 - m].map(([r, p]) => [K([...k, ...r].sort()), p]);
+const ALL = multisets(5).map(K);
+const SUBS = {};
+for (const k5 of ALL) { const a = toDice(k5), set = new Set(); for (let mask = 0; mask < 32; mask++) set.add(K(a.filter((_, i) => mask >> i & 1))); SUBS[k5] = [...set]; }
+// Average score of each box in good play: what filling it now gives up.
+const PAR = { 1: 2.1, 2: 5.3, 3: 8.6, 4: 12.2, 5: 15.7, 6: 19.2, '3k': 21.7, '4k': 13.1, fh: 22.6, ss: 29.5, ls: 32.7, yz: 16.9, ch: 22 };
+function worth(p, cat, d, t) {
+  const s = score(p, cat, d);
+  let v = s - PAR[cat];
+  if (UP.includes(cat) && t.up < 63) { v += (s - 3 * cat) * 0.75; if (t.up + s >= 63) v += 20; }
+  if (cat === 'ch') v -= 3;
+  if (cat === 'yz' && s === 50 && S.joker) v += 25;
+  return v;
+}
+function bestBox(p, d) {
+  const t = totals(p); let best = null, bv = -Infinity;
+  for (const c of CATS) if (allowed(p, c, d)) { const v = worth(p, c, d, t); if (v > bv) { bv = v; best = c; } }
+  return [best, bv];
+}
+function planKeep(p, d, left) {
+  const V0 = {};
+  for (const k of ALL) V0[k] = bestBox(p, toDice(k))[1];
+  const expect = tab => { const o = {}; for (const k in TRANS) { let s = 0; for (const [r, q] of TRANS[k]) s += q * tab[r]; o[k] = s; } return o; };
+  let tab = expect(V0);
+  if (left === 2) { const E1 = tab, V1 = {}; for (const k of ALL) V1[k] = Math.max(...SUBS[k].map(s => E1[s])); tab = expect(V1); }
+  const cur = K([...d].sort());
+  let best = null, bv = V0[cur];
+  for (const s of SUBS[cur]) if (s !== cur && tab[s] > bv + 1e-9) { bv = tab[s]; best = s; }
+  return best; // null: stop rolling and score
+}
+function holdFor(d, keep) { const need = counts(toDice(keep)); return d.map(v => need[v] > 0 ? (need[v]--, true) : false); }
+
+/* ---------- game flow ---------- */
+let busy = false, gen = 0, lastCell = null;
+const blankSheet = () => Object.fromEntries(CATS.map(k => [k, null]));
+function newGame(players, jokerRule) {
+  gen++; busy = false; lastCell = null;
+  S = { v: 1, players: players.map(p => ({ name: p.name || '', ai: !!p.ai, sc: blankSheet(), yb: 0 })), joker: !!jokerRule, cur: 0, dice: [1, 2, 3, 4, 5], held: [false, false, false, false, false], rolls: 0, over: false, armed: null, msg: ['start', 0] };
+  save(); render(); schedule();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const curP = () => S.players[S.cur];
+const myTurn = () => !S.over && !curP().ai && !busy;
+
+function roll() {
+  if (busy || S.over || S.rolls >= 3) return;
+  busy = true; S.armed = null;
+  if (S.rolls === 0) S.held = [false, false, false, false, false];
+  const fin = S.dice.map((v, i) => S.held[i] ? v : 1 + Math.floor(Math.random() * 6));
+  const moving = fin.map((_, i) => !S.held[i]);
+  const done = () => {
+    S.dice = fin; S.rolls++; busy = false;
+    S.msg = curP().ai ? ['aiRoll', S.cur] : ['rolled', S.rolls];
+    save(); render(); schedule();
+  };
+  render();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  const els = [...$('dice').children];
+  els.forEach((el, i) => { if (moving[i]) { el.classList.remove('idle'); el.classList.add('tumble'); } });
+  let n = 0;
+  const g = gen;
+  const iv = setInterval(() => {
+    if (g !== gen) return clearInterval(iv);
+    els.forEach((el, i) => { if (moving[i]) el.innerHTML = pipsH(1 + Math.floor(Math.random() * 6)); });
+    if (++n >= 7) { clearInterval(iv); done(); }
+  }, 60);
+}
+function toggle(i) {
+  if (!myTurn() || S.rolls === 0 || S.rolls >= 3) return;
+  S.held[i] = !S.held[i]; S.armed = null;
+  save(); render();
+}
+function pick(cat) {
+  if (!myTurn() || S.rolls === 0) return;
+  const p = curP();
+  if (!allowed(p, cat, S.dice)) return;
+  if (score(p, cat, S.dice) === 0 && S.armed !== cat) { S.armed = cat; S.msg = ['armed', cat]; render(); return; }
+  commit(cat);
+}
+function commit(cat) {
+  const p = curP(), v = score(p, cat, S.dice);
+  const extra = S.joker && isFive(S.dice) && p.sc.yz === 50;
+  if (extra) p.yb = (p.yb || 0) + 1;
+  p.sc[cat] = v;
+  lastCell = S.cur + ':' + cat;
+  S.msg = extra ? ['joker'] : [p.ai ? 'aiScore' : 'youScore', S.cur, v, cat];
+  S.armed = null; S.rolls = 0; S.held = [false, false, false, false, false];
+  if (S.players.every(filled)) { S.over = true; save(); render(); setTimeout(showOver, 700); return; }
+  S.cur = (S.cur + 1) % S.players.length;
+  if (!curP().ai && S.players.length > 1 && !extra) S.msg.push('next');
+  save(); render(); schedule();
+}
+function schedule() {
+  if (S.over || !curP().ai || busy) return;
+  const g = gen;
+  const later = (fn, ms) => setTimeout(() => { if (g === gen && !S.over) fn(); }, ms);
+  later(() => {
+    const p = curP();
+    if (S.rolls === 0) { S.msg = ['aiRoll', S.cur]; return roll(); }
+    if (S.rolls < 3) {
+      const keep = planKeep(p, S.dice, 3 - S.rolls);
+      if (keep !== null) { S.held = holdFor(S.dice, keep); save(); render(); return later(roll, 650); }
+    }
+    commit(bestBox(p, S.dice)[0]);
+  }, S.rolls === 0 ? 900 : 1100);
+}
+
+/* ---------- rendering ---------- */
+const FACES = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const pipsH = v => FACES[v].map(c => `<i style="grid-area:${Math.ceil(c / 3)}/${(c - 1) % 3 + 1}"></i>`).join('');
+function msgText() {
+  const [k, ...a] = S.msg || ['first'];
+  const t = tt();
+  const args = a.map((x, i) => (k === 'start' || k === 'aiRoll' || k === 'aiScore' || k === 'youScore') && i === 0 ? pname(x) : x);
+  const f = t.m[k] || t.m.first;
+  let s = esc(f(...args.filter(x => x !== 'next')));
+  if (a.includes('next')) s += ' ' + esc(t.turnOf(pname(S.cur))) + '.';
+  return s;
+}
+function staticText() {
+  const t = tt();
+  document.documentElement.lang = L;
+  $('sub').textContent = t.sub;
+  $('b-home').textContent = t.home; $('b-home').setAttribute('aria-label', t.homeAria);
+  $('b-rules').textContent = t.rulesB; $('b-new').textContent = t.newB;
+  $('b-lang').textContent = t.langB; $('b-lang').setAttribute('aria-label', t.langAria); $('b-lang').lang = L === 'de' ? 'en' : 'de';
+  $('padH').textContent = t.pad;
+  $('keys').innerHTML = t.keys;
+}
+function render() {
+  const t = tt(), p = curP(), mine = myTurn();
+  staticText();
+  let best = null; try { best = localStorage.getItem(BKEY); } catch (e) {}
+  $('chips').innerHTML = `<div class="chip">${t.round}<b>${round()}/13</b></div>` + (best ? `<div class="chip">${t.best}<b>${esc(best)}</b></div>` : '');
+  $('who').innerHTML = S.over ? esc(t.m.over()) : `${esc(p.ai ? t.aiTurn(pname(S.cur)) : t.turnOf(pname(S.cur)))}<small>${S.rolls ? esc(t.rolls(S.rolls)) : '&nbsp;'}</small>`;
+  $('dice').innerHTML = S.dice.map((v, i) => {
+    const h = S.held[i] && S.rolls > 0;
+    const can = mine && S.rolls > 0 && S.rolls < 3;
+    return `<button class="die${h ? ' held' : ''}${S.rolls === 0 ? ' idle' : ''}" type="button" data-i="${i}" data-held="${esc(t.held)}" ${can ? 'data-mine' : 'tabindex="-1" aria-disabled="true"'} aria-pressed="${h}" aria-label="${esc(t.dieAria(i + 1, v, h))}">${pipsH(v)}</button>`;
+  }).join('');
+  const rb = $('roll');
+  rb.textContent = S.rolls === 0 ? t.roll : S.rolls < 3 ? t.rollAgain(3 - S.rolls) : t.noRolls;
+  rb.disabled = !mine || S.rolls >= 3;
+  [...$('pips').children].forEach((el, i) => el.classList.toggle('on', i < 3 - S.rolls));
+  $('bar').innerHTML = `<p>${msgText()}</p>`;
+  $('sheet').innerHTML = sheetH();
+  lastCell = null;
+}
+function sheetH() {
+  const t = tt(), P = S.players, me = myTurn() && S.rolls > 0;
+  const head = `<thead><tr><th></th>${P.map((p, i) => `<th scope="col" class="${i === S.cur && !S.over ? 'cur' : ''}" title="${esc(pname(i))}">${esc(pname(i))}</th>`).join('')}</tr></thead>`;
+  // Highlight the best-scoring open box for the player whose turn it is.
+  let top = null;
+  if (me) { let hi = 0; for (const c of CATS) if (allowed(curP(), c, S.dice)) { const v = score(curP(), c, S.dice); if (v > hi) { hi = v; top = c; } } }
+  const box = c => `<tr><th scope="row">${esc(t.cats[c])}<small>${esc(t.hints[c])}</small></th>${P.map((p, i) => {
+    const cls = [i === S.cur && !S.over ? 'cur' : '', lastCell === i + ':' + c ? 'just' : ''].filter(Boolean).join(' ');
+    let inner = '';
+    if (p.sc[c] != null) inner = p.sc[c];
+    else if (me && i === S.cur && allowed(p, c, S.dice)) {
+      const v = score(p, c, S.dice);
+      inner = `<button class="opt${v === 0 ? ' zero' : ''}${S.armed === c ? ' armed' : ''}${c === top ? ' top' : ''}" type="button" data-c="${c}" aria-label="${esc(t.cats[c])}: ${v}">${S.armed === c ? '✕ 0' : v}</button>`;
+    }
+    return `<td class="${cls}">${inner}</td>`;
+  }).join('')}</tr>`;
+  const sum = (label, f, extra = '', hint = '') => `<tr class="sum ${extra}"><th scope="row">${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ''}</th>${P.map((p, i) => `<td class="${i === S.cur && !S.over ? 'cur' : ''}">${f(totals(p), p)}</td>`).join('')}</tr>`;
+  const bonusCell = (x, p) => x.bonus ? 35 : UP.every(k => p.sc[k] != null) ? 0 : `<small>${esc(t.missing(63 - x.up))}</small>`;
+  return head + '<tbody>' + UP.map(box).join('') +
+    sum(t.upSum, x => x.up) + sum(t.bonus, bonusCell, '', t.bonusHint) + sum(t.upTot, x => x.upT, 'cut') +
+    LOW.map(box).join('') +
+    (S.joker ? sum(t.yb, x => x.yb || '', '', t.ybHint) : '') +
+    sum(t.lowTot, x => x.lowT) + sum(t.total, x => x.total, 'grand') + '</tbody>';
+}
+
+/* ---------- dialogs ---------- */
+let draft = null;
+function openModal(html) { $('mbody').innerHTML = html; $('modal').classList.add('open'); const f = $('mbody').querySelector('input,button'); if (f) f.focus(); }
+function closeModal() { $('modal').classList.remove('open'); draft = null; }
+function showRules() { const t = tt(); openModal(`<h2 id="mtitle">${t.rulesH}</h2>${t.rules}<div class="mrow"><button class="pri" data-m="close">${t.close}</button></div>`); }
+// Names the computer players get when their name field is left empty.
+function autoNames() {
+  const used = new Set(draft.players.map(p => p.name.trim()).filter(Boolean));
+  const pool = AI_NAMES.filter(n => !used.has(n));
+  return draft.players.map(p => p.name.trim() || (p.ai ? pool.shift() || 'CPU' : ''));
+}
+function placeholder(i, auto) { const t = tt(); return draft.players[i].ai ? auto[i] : i === 0 ? t.you : t.player(i + 1); }
+function showSetup() {
+  if (!draft) draft = { players: S.players.map(p => ({ name: p.name, ai: p.ai })), joker: S.joker };
+  const t = tt(), auto = autoNames();
+  const rows = draft.players.map((p, i) => `<div class="prow">
+    <input aria-label="${t.name} ${i + 1}" data-n="${i}" maxlength="14" value="${esc(p.name)}" placeholder="${esc(placeholder(i, auto))}">
+    <select aria-label="${t.type} ${i + 1}" data-ty="${i}"><option value="h"${p.ai ? '' : ' selected'}>${t.human}</option><option value="c"${p.ai ? ' selected' : ''}>${t.cpu}</option></select>
+    <button class="lite" data-m="rm" data-i="${i}" aria-label="${t.remove} ${i + 1}"${draft.players.length < 2 ? ' disabled' : ''}>✕</button></div>`).join('');
+  openModal(`<h2 id="mtitle">${t.setupH}</h2><p class="note">${t.setupP}</p>${rows}
+    <button class="lite" data-m="add"${draft.players.length >= 4 ? ' disabled' : ''}>${t.add}</button>
+    <label class="check"><input type="checkbox" id="jk"${draft.joker ? ' checked' : ''}> <span>${t.jokerL}</span></label>
+    <div class="mrow"><button data-m="close">${t.cancel}</button><button class="pri" data-m="go">${t.go}</button></div>`);
+}
+function startFromDraft() {
+  const auto = autoNames();
+  const players = draft.players.map((p, i) => ({ ai: p.ai, name: auto[i] }));
+  const j = draft.joker;
+  closeModal();
+  newGame(players, j);
+}
+function showOver() {
+  if (!S.over) return;
+  const t = tt();
+  const order = S.players.map((p, i) => [i, totals(p).total]).sort((a, b) => b[1] - a[1]);
+  let best = 0; try { best = +localStorage.getItem(BKEY) || 0; } catch (e) {}
+  const humanTop = Math.max(0, ...S.players.filter(p => !p.ai).map(p => totals(p).total));
+  const record = humanTop > best;
+  if (record) try { localStorage.setItem(BKEY, humanTop); } catch (e) {}
+  openModal(`<h2 id="mtitle">${t.overH}</h2><ol class="rank">${order.map(([i, s]) => `<li><span>${esc(pname(i))}</span><b>${s}</b></li>`).join('')}</ol>
+    ${record ? `<p><b>${t.newBest}</b> ${humanTop}</p>` : ''}
+    <div class="mrow"><button data-m="close">${t.close}</button><button class="pri" data-m="again">${t.again}</button></div>`);
+  render();
+}
+
+/* ---------- events ---------- */
+$('roll').addEventListener('click', () => { if (myTurn()) roll(); });
+$('dice').addEventListener('click', e => { const d = e.target.closest('.die'); if (d) toggle(+d.dataset.i); });
+$('sheet').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) pick(b.dataset.c); });
+$('b-rules').addEventListener('click', showRules);
+$('b-new').addEventListener('click', () => { draft = null; showSetup(); });
+$('b-lang').addEventListener('click', () => {
+  L = L === 'de' ? 'en' : 'de';
+  try { localStorage.setItem(LKEY, L); } catch (e) {}
+  render();
+  if ($('modal').classList.contains('open')) { if (draft) showSetup(); else if (S.over && $('mbody').querySelector('.rank')) showOver(); else showRules(); }
+});
+$('mbody').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const m = b.dataset.m;
+  if (m === 'close') closeModal();
+  else if (m === 'again') { const ps = S.players.map(p => ({ name: p.name, ai: p.ai })); const j = S.joker; closeModal(); newGame(ps, j); }
+  else if (m === 'add') { draft.players.push({ name: '', ai: true }); showSetup(); }
+  else if (m === 'rm') { draft.players.splice(+b.dataset.i, 1); showSetup(); }
+  else if (m === 'go') startFromDraft();
+});
+$('mbody').addEventListener('input', e => {
+  if (!draft) return;
+  const el = e.target;
+  if (el.dataset.n != null) draft.players[+el.dataset.n].name = el.value;
+  if (el.dataset.ty != null) draft.players[+el.dataset.ty].ai = el.value === 'c';
+  if (el.id === 'jk') draft.joker = el.checked;
+  const auto = autoNames();
+  $('mbody').querySelectorAll('[data-n]').forEach(inp => { inp.placeholder = placeholder(+inp.dataset.n, auto); });
+});
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') return closeModal();
+  if ($('modal').classList.contains('open') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  if (e.key === ' ' && !(e.target.tagName === 'BUTTON' && e.target.id !== 'roll')) { e.preventDefault(); if (myTurn()) roll(); }
+  else if (/^[1-5]$/.test(e.key)) toggle(+e.key - 1);
+});
+
+/* ---------- boot ---------- */
+function valid(d) { return d && d.v === 1 && Array.isArray(d.players) && d.players.length && Array.isArray(d.dice) && d.dice.length === 5; }
+(function start() {
+  let saved = null, lang = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); lang = localStorage.getItem(LKEY); } catch (e) {}
+  L = lang === 'en' ? 'en' : 'de';
+  if (valid(saved)) { S = saved; render(); schedule(); if (S.over) showOver(); }
+  else newGame([{ name: '', ai: false }, { name: 'Greta', ai: true }], false);
+})();
+</script>
+</body>
+</html>
