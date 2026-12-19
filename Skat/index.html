@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skat</title>
+<meta name="claude:search" content="A browser game of Skat, the German three-player trick-taking card game, against two computer opponents. You bid, take the skat or play hand, declare suit, grand or null and play ten tricks on a green felt table, with a score sheet using the official game values. Switch between English and German, and between a modern four-colour deck, a classic French deck and a German-suited deck in the Bavarian pattern (Eichel, Gras, Herz, Schellen).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wood:#2a1a10;--rim:#5b3722;--felt:#1c6a43;--felt2:#0e4128;--ink:#f6f0e4;--mute:#cfc4b1;--brass:#e6b955;--hot:#ff6b57;--paper:#f7f2e8;--cw:clamp(46px,7.4vw,88px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;background:#2a1a10 repeating-linear-gradient(90deg,#2a1a10 0 18px,#2f1d12 18px 31px,#28180e 31px 44px)}
+h1,h2,h3{font-family:Bitter,Georgia,serif;line-height:1.05;margin:0}
+header{max-width:1240px;margin:0 auto;padding:14px max(16px,3vw) 10px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,46px);font-weight:800;color:var(--brass)}
+header small{display:block;font:14px Inter,sans-serif;color:var(--mute)}
+#chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#00000040;border:1px solid #ffffff22;border-radius:12px;padding:4px 12px;font-size:14px;color:var(--mute)}
+.chip b{display:block;font:800 20px Bitter,serif;color:var(--ink)}
+.chip.lead b{color:var(--brass)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw) 28px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--paper);color:#2a1a10;cursor:pointer}
+button.pri{background:var(--brass)}
+button.ghost{background:#00000040;color:var(--ink);border:1px solid #ffffff30}
+a.home{display:inline-flex;align-items:center;font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;background:#00000040;color:var(--ink);border:1px solid #ffffff30;text-decoration:none}
+a.home:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.on{background:var(--hot);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+select{font:16px Inter,sans-serif;min-height:44px;border-radius:10px;padding:0 8px;background:var(--paper);color:#2a1a10;border:0}
+#table{position:relative;border-radius:34px;border:12px solid var(--rim);background:radial-gradient(ellipse at 50% 35%,#2b8a5a,var(--felt) 45%,var(--felt2));box-shadow:inset 0 0 70px #00000080,inset 0 0 0 2px #ffffff14,0 16px 34px #00000090;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"l c r" "me me me";gap:6px 10px;padding:16px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:18px;transition:background .3s}
+.seat.turn{background:#ffffff14;box-shadow:0 0 0 2px var(--brass)}
+#s1{grid-area:l}#s2{grid-area:r}#me{grid-area:me}#center{grid-area:c}
+.who{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;text-align:center}
+.who h3{font-size:20px}
+.badge{font-size:13px;padding:1px 8px;border-radius:99px;background:#00000048;color:var(--mute)}
+.badge.decl{background:var(--brass);color:#2a1a10;font-weight:600}
+.bubble{background:#fff;color:#222;border-radius:14px;padding:2px 12px;font-weight:600;font-size:15px;position:relative;min-height:26px}
+.bubble:empty{visibility:hidden}
+.tricks{font-size:13px;color:var(--mute)}
+.backs{display:flex;justify-content:center;--cw:clamp(24px,3.2vw,38px)}
+.backs .card+.card{margin-left:calc(var(--cw)*-.62)}
+.open{display:flex;flex-wrap:wrap;justify-content:center;--cw:clamp(30px,3.6vw,44px);gap:2px}
+#center{position:relative;min-height:calc(var(--cw)*3.1)}
+.slot{position:absolute;animation:pop .25s ease-out}
+.slot.s0{left:50%;bottom:2%;transform:translateX(-50%)}
+.slot.s1{left:8%;top:12%;transform:rotate(-8deg)}
+.slot.s2{right:8%;top:12%;transform:rotate(8deg)}
+.slot.win .card{box-shadow:0 0 0 3px var(--brass),0 4px 12px #0008}
+.skat{position:absolute;inset:0;display:flex;gap:6px;align-items:center;justify-content:center}
+.skat span{position:absolute;bottom:4%;font-size:13px;color:var(--mute)}
+@keyframes pop{from{opacity:0;margin-top:8px}}
+#hand{display:flex;justify-content:center;padding:18px 4px 6px;width:100%}
+#hand .card+.card{margin-left:calc(var(--cw)*-.4)}
+@media(min-width:1000px){#hand .card+.card{margin-left:calc(var(--cw)*-.18)}}
+.card{all:unset;display:block;box-sizing:border-box;flex:none;position:relative;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.1);background:linear-gradient(160deg,#fff,#eee7da);box-shadow:0 1px 0 #0003,0 3px 8px #0006;color:var(--sc);font-family:Bitter,Georgia,serif;user-select:none;transition:transform .15s,filter .15s}
+.d-modern[data-s=C]{--sc:#161616}.d-modern[data-s=S]{--sc:#1b7a3a}.d-modern[data-s=H]{--sc:#d21f2c}.d-modern[data-s=D]{--sc:#e38a00}
+.d-classic[data-s=C],.d-classic[data-s=S]{--sc:#141414}.d-classic[data-s=H],.d-classic[data-s=D]{--sc:#c8102e}
+.d-german[data-s=C]{--sc:#5b3a16}.d-german[data-s=S]{--sc:#2e7d32}.d-german[data-s=H]{--sc:#c62828}.d-german[data-s=D]{--sc:#a87708}
+.card .ix{position:absolute;top:5%;left:8%;text-align:center;line-height:.95;font-size:calc(var(--cw)*.24);font-weight:800}
+.card .ix.b{top:auto;left:auto;bottom:5%;right:8%;transform:rotate(180deg)}
+.card .ix svg{display:block;width:.8em;height:.8em;margin:.08em auto 0}
+.card .pip{position:absolute;inset:0;display:grid;place-items:center}
+.card .pip svg.fig{height:60%;margin-top:6%}
+.card .pip .big{width:50%;height:auto}
+.card .pip .ace{width:50%;height:auto}
+.card .pips{position:absolute;inset:13% 17%}
+.card .pp{position:absolute;width:27%;transform:translate(-50%,-50%)}
+.card.d-classic .pp{width:33%}
+.card .pp.fl{transform:translate(-50%,-50%) rotate(180deg)}
+.card .pp svg{display:block;width:100%;height:auto}
+.card .court{position:absolute;inset:5% 21%}
+.card .court svg{display:block;width:100%;height:100%}
+.card.d-classic .pips{inset:11% 26%}
+.card.d-classic .court{inset:4% 24%}
+.card.d-classic .ix{font-size:calc(var(--cw)*.21)}
+.card.d-classic{background:#fff;font-family:Georgia,"Times New Roman",serif}
+.card.d-german{background:#fbf4e2;height:calc(var(--cw)*1.8)}
+.card.d-german .ix{font-size:calc(var(--cw)*.19);top:3.5%;left:6%;z-index:1;background:#fbf4e2;border-radius:3px;padding:1px 2px}
+.card.d-german .ix.b{top:auto;left:auto;bottom:3.5%;right:6%}
+.card.d-german .pips{inset:17% 18%}
+.card.d-german .pp{width:34%}
+.card.d-german .court,.card.d-german .daus{position:absolute;inset:3%}
+.card.d-german .daus svg{display:block;width:100%;height:100%}
+[data-deck=german] #center{min-height:calc(var(--cw)*3.6)}
+.card.d-german:not(.back)::before{content:"";position:absolute;inset:3%;border:1px solid #cdbb8a;border-radius:calc(var(--cw)*.07);pointer-events:none}
+.card.back{background:#9a2430 repeating-linear-gradient(45deg,#8a1e29 0 5px,#a72d39 5px 10px);border:3px solid #fff}
+.card.back.d-classic{background:repeating-linear-gradient(45deg,#ffffff38 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(-45deg,#ffffff38 0 1.5px,transparent 1.5px 7px),#1d3f8f}
+.card.back.d-german{background:#f4f8fc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20'%3E%3Cpath d='M6 0 12 10 6 20 0 10Z' fill='%231c6ab8'/%3E%3C/svg%3E") 0 0/12px 20px;border-color:#fbf4e2}
+.dk{padding:14px 0;border-top:1px solid #2a1a1022}
+.dk h3{margin-top:0}
+.prev{display:flex;gap:6px;flex-wrap:wrap;--cw:54px;margin:10px 0 12px}
+.card.ok{cursor:pointer}
+.card.ok:hover,.card.ok:focus-visible{transform:translateY(-12px)}
+.card:focus-visible{outline:3px solid var(--hot)}
+.card.dim{filter:brightness(.55) saturate(.6)}
+.card.sel{transform:translateY(-18px);box-shadow:0 0 0 3px var(--brass),0 6px 14px #0008}
+.card.new::after{content:"skat";position:absolute;top:-10px;left:50%;transform:translateX(-50%);font:600 11px Inter,sans-serif;background:var(--brass);color:#2a1a10;padding:0 6px;border-radius:6px}
+#bar{margin-top:14px;min-height:72px;background:#00000038;border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;text-align:center}
+#bar p{margin:0;flex-basis:100%}
+#bar .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;flex-basis:100%}
+#bar .note{color:var(--mute);font-size:14px}
+#bar .warn{color:#ffb4a8;font-size:14px}
+.gbtn .s{display:inline-grid;place-items:center;width:26px;height:26px;background:#fff;border-radius:50%;vertical-align:middle;margin-right:4px;color:var(--sc)}
+.gbtn .s svg{width:18px;height:18px}
+#info{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+#info section{background:#00000030;border-radius:16px;padding:12px 16px}
+#info h3{font-size:16px;color:var(--brass);margin-bottom:6px}
+#info p{margin:0;color:var(--mute);font-size:15px}
+#info .big{font:800 22px Bitter,serif;color:var(--ink)}
+.tiny{display:flex;gap:4px;flex-wrap:wrap;--cw:34px;margin-top:4px}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:10}
+#modal.open{display:grid}
+.sheet{background:var(--paper);color:#2a1a10;border-radius:18px;max-width:680px;width:100%;max-height:88vh;overflow:auto;padding:22px clamp(16px,4vw,30px)}
+.sheet h2{font-size:clamp(26px,4vw,36px);margin-bottom:10px}
+.sheet h3{font-size:18px;margin:16px 0 4px}
+.sheet p,.sheet li{font-size:16px;margin:4px 0}
+.sheet .mrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.sheet button{background:#2a1a10;color:var(--paper)}
+.sheet button.pri{background:var(--brass);color:#2a1a10}
+.sheet .tiny{--cw:40px}
+.calc{font:600 17px Inter,sans-serif;background:#2a1a100f;border-radius:10px;padding:8px 12px}
+.won{color:#16803c}.lost{color:#c0262f}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid #2a1a1022;text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right}
+@media(max-width:640px){
+ #table{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"l r" "c c" "me me";border-width:8px;border-radius:24px;padding:10px}
+ #center{min-height:calc(var(--cw)*2.9)}
+ .slot.s1{left:4%}.slot.s2{right:4%}
+ #hand .card+.card{margin-left:calc(var(--cw)*-.5)}
+ .who h3{font-size:17px}
+ table{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Skat<small id="sub">Three-handed, against Greta and Otto</small></h1>
+  <div id="chips"></div>
+  <nav>
+    <a class="ghost home" id="b-home" href="../index.html#games" aria-label="Zurück zu allen Spielen">← Spiele</a>
+    <button class="ghost" data-a="sheet" id="b-sheet">Score sheet</button>
+    <button class="ghost" data-a="rules" id="b-rules">Rules</button>
+    <button class="ghost" data-a="new" id="b-new">New game</button>
+    <button class="ghost" data-a="deckopen" id="b-deck">Cards</button>
+    <button class="ghost" data-a="lang" id="b-lang" lang="de">Deutsch</button>
+  </nav>
+</header>
+<main>
+  <div id="table">
+    <section class="seat" id="s1"></section>
+    <div id="center"></div>
+    <section class="seat" id="s2"></section>
+    <section class="seat" id="me"></section>
+  </div>
+  <div id="bar" aria-live="polite"><p>Shuffling…</p></div>
+  <div id="info"></div>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="mbody"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="f-H" viewBox="0 0 100 100" fill="currentColor"><path d="M50 90C21 67 5 50 5 31 5 16 17 6 30 6c10 0 17 6 20 15 3-9 10-15 20-15 13 0 25 10 25 25 0 19-16 36-45 59Z"/></symbol>
+  <symbol id="f-D" viewBox="0 0 100 100" fill="currentColor"><path d="M50 3 87 50 50 97 13 50Z"/></symbol>
+  <symbol id="f-S" viewBox="0 0 100 100" fill="currentColor"><path d="M50 4C36 27 8 41 8 61c0 14 11 22 22 22 9 0 15-5 17-10-2 11-7 18-15 22h36c-8-4-13-11-15-22 2 5 8 10 17 10 11 0 22-8 22-22C92 41 64 27 50 4Z"/></symbol>
+  <symbol id="f-C" viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="27" r="21"/><circle cx="26" cy="58" r="21"/><circle cx="74" cy="58" r="21"/><circle cx="50" cy="52" r="12"/><path d="M50 50c-1 25-7 38-18 45h36c-11-7-17-20-18-45Z"/></symbol>
+  <symbol id="g-C" viewBox="0 0 100 100"><path d="M49 4c2 6 2 12 1 18" stroke="#4a2e10" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M52 12c6-9 17-11 24-6-3 2-2 6-6 7 3 3 0 7-5 6 1 4-4 6-8 3-3 2-6-1-5-10Z" fill="#3f8f2f" stroke="#1f4d16" stroke-width="2.5"/><path d="M29 50c0 25 9 42 21 46 12-4 21-21 21-46Z" fill="#e0a83a" stroke="#6b4210" stroke-width="3"/><path d="M60 54c0 18-4 30-10 36" stroke="#b5731c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M39 58c0 15 4 25 9 30" stroke="#f6dc94" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 52c0-19 14-31 32-31s32 12 32 31Z" fill="#7a4a16" stroke="#3d2408" stroke-width="3"/><path d="M24 44l10-15M34 50l10-22M46 51l6-27M58 51l2-26M70 48l-4-19M28 34l46 14M22 44l58 4" stroke="#a8742e" stroke-width="2" fill="none"/></symbol>
+  <symbol id="g-S" viewBox="0 0 100 100"><path d="M50 3c6 8 14 10 18 17 7 1 12 7 12 14 6 5 8 13 4 20 3 8-1 16-9 19-3 8-12 12-21 11-9 1-18-3-21-11-8-3-12-11-9-19-4-7-2-15 4-20 0-7 5-13 12-14 4-7 12-9 18-17Z" fill="#3c9a34" stroke="#1d5214" stroke-width="3"/><path d="M50 10v74M50 30 37 22M50 30l13-8M50 46 32 36M50 46l18-10M50 62 34 54M50 62l16-8" stroke="#1d5214" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M33 30c3-6 8-10 13-12" stroke="#8fd27a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 84c0 6-3 10-9 11-4 0-6-3-4-6" stroke="#1d5214" stroke-width="4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-H" viewBox="0 0 100 100"><path d="M50 93C22 71 5 53 5 32 5 16 17 6 31 6c10 0 16 6 19 14 3-8 9-14 19-14 14 0 26 10 26 26 0 21-17 39-45 61Z" fill="#d62a2a" stroke="#6e0c0c" stroke-width="3"/><path d="M69 18c9 2 14 9 13 18" stroke="#8e1414" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M22 22c4-6 10-7 14-5" stroke="#f7a8a8" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="g-D" viewBox="0 0 100 100"><circle cx="50" cy="12" r="7" fill="none" stroke="#7a5408" stroke-width="4"/><circle cx="50" cy="56" r="38" fill="#f0bd2c" stroke="#7a5408" stroke-width="3"/><path d="M14 44q36 14 72 0v14q-36 14-72 0Z" fill="#c8202c" stroke="#7a1010" stroke-width="1.5"/><circle cx="28" cy="55" r="2.6" fill="#f8e08a"/><circle cx="41" cy="58" r="2.6" fill="#f8e08a"/><circle cx="59" cy="58" r="2.6" fill="#f8e08a"/><circle cx="72" cy="55" r="2.6" fill="#f8e08a"/><path d="M28 80q22-10 44 0" stroke="#5a3f08" stroke-width="4" fill="none"/><path d="M50 74v15" stroke="#5a3f08" stroke-width="4"/><circle cx="50" cy="89" r="4" fill="#5a3f08"/><path d="M28 32c5-7 12-10 19-10" stroke="#fff3b0" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<script>
+{
+/* ---------- constants & card basics ---------- */
+const SU = ['C', 'S', 'H', 'D'];
+const SYM = { C: '♣', S: '♠', H: '♥', D: '♦' };
+const BASE = { C: 12, S: 11, H: 10, D: 9, G: 24 };
+const PTS = { A: 11, T: 10, K: 4, Q: 3, J: 2, 9: 0, 8: 0, 7: 0 };
+const NORM = '789QKTA', NULLO = '789TJQKA';
+const ALL = SU.flatMap(s => [...'789TJQKA'].map(r => s + r));
+const KEY = 'skat-state-v1', LKEY = 'site-lang', DKEY = 'skat-deck';
+const DECKS = ['modern', 'classic', 'german'];
+let L = 'en', DECK = 'modern';
+const suitName = (s, deck = DECK) => (deck === 'german' && TX[L].suitG[s]) || TX[L].suit[s];
+
+/* ---------- texts: English and German ---------- */
+const TX = {};
+TX.en = {
+  names: ['You', 'Greta', 'Otto'],
+  suit: { C: 'Clubs', S: 'Spades', H: 'Hearts', D: 'Diamonds', G: 'Grand', N: 'Null' },
+  rname: { A: 'Ace', T: '10', K: 'King', Q: 'Queen', J: 'Jack', 9: '9', 8: '8', 7: '7' },
+  ix: { J: 'J', Q: 'Q', K: 'K', A: 'A', T: '10' },
+  cardOf: (r, s) => `${r} of ${s}`,
+  suitG: { C: 'Acorns', S: 'Leaves', H: 'Hearts', D: 'Bells' },
+  rnameG: { A: 'Daus', T: '10', K: 'King', Q: 'Ober', J: 'Unter', 9: '9', 8: '8', 7: '7' },
+  ixG: { J: 'U', Q: 'O', K: 'K', A: 'A', T: '10' },
+  deckB: 'Cards', deckT: 'Card design', useB: 'Use this design', inUse: 'In use',
+  decks: { modern: ['Modern', 'Four colours, easy to tell apart at a glance.'], classic: ['Classic French', 'Black and red, traditional pip layouts and double-ended court cards.'], german: ['German suits, Bavarian pattern', 'Acorns, Leaves, Hearts and Bells (Eichel, Gras, Herz, Schellen) on tall cards: double-headed King, Ober and Unter, and a Daus with two suit signs.'] },
+  deckNote: '<h3>German-suited cards</h3><p>With the German deck (Bavarian pattern): Acorns (Eichel) = Clubs, Leaves (Gras) = Spades, Hearts (Herz) = Hearts, Bells (Schellen) = Diamonds; Unter = Jack, Ober = Queen, Daus (in Bavaria also Sau) = Ace. Values and order stay the same, so the four Unter are the top trumps.</p>',
+  parts: { with: 'With', without: 'Without', game: 'Game', hand: 'Hand', schn: 'Schneider', schnA: 'Schneider announced', schw: 'Schwarz', schwA: 'Schwarz announced', ouv: 'Ouvert' },
+  sub: 'Three-handed, against Greta and Otto', sheetB: 'Score sheet', rulesB: 'Rules', newB: 'New game', langB: 'Deutsch', langAria: 'Auf Deutsch spielen', close: 'Close',
+  pos: ['Forehand', 'Middlehand', 'Rearhand · dealer'],
+  yes: 'Yes', pass: 'Pass', thinking: 'Thinking…', tookSkat: 'Took the skat', handBang: 'Hand!',
+  tricks: n => `${n} trick${n === 1 ? '' : 's'}`, declBadge: l => `Declarer · ${l}`, skat: 'Skat',
+  wonBid: (b, picked) => `You won the bidding at <b>${b}</b>. Choose your game${picked ? ' and discard two cards' : ' (hand game)'}.`,
+  ouvShow: 'Ouvert (show cards)', annS: 'Announce Schneider', annSw: 'Announce Schwarz',
+  discard: n => `Pick two cards to put away (${n}/2 chosen) — they count for you at the end.`,
+  nullNote: (l, v) => `${l} is worth ${v}. You must take no trick.`,
+  nullLow: (v, b, ouv) => `Worth ${v}, below your bid of ${b}.${ouv ? '' : ' Try Ouvert.'}`,
+  matNote: (w, n, hand, mult, base, v) => `${w ? 'With' : 'Without'} ${n}${hand ? ' (in your hand; the skat may change this)' : ''} · at least ${mult} × ${base} = ${v}.`,
+  belowBid: b => `That is below your bid of ${b}: unless you reach more levels (e.g. Schneider) you lose as overbid.`,
+  playG: l => `Play ${l}`,
+  waitBid: (n, ans) => `${n} is ${ans ? 'answering' : 'bidding'}…`,
+  holds: (n, v) => `${n} holds <b>${v}</b>. Go higher or pass.`,
+  yourBid: n => `Your turn to bid to ${n}.`,
+  bidB: v => `Bid ${v}`, bidThis: 'Bid this', jump: 'Jump to a higher bid',
+  asks: (n, v) => `${n} bids <b>${v}</b>. Do you hold it?`, holdB: v => `Yes (hold ${v})`,
+  openQ: 'Both others passed. Play a game for at least 18, or throw the hand in?', play18: 'Play (18)',
+  allPassed: 'Everybody passed, so the hand is thrown in.', nextB: 'Deal next hand',
+  skatWait: (n, b) => `${n} won the bidding at <b>${b}</b> and is deciding about the skat…`,
+  skatQ: b => `You won the bidding at <b>${b}</b>. Take the skat, or play hand for an extra level?`,
+  pickB: 'Pick up skat', handB: 'Play hand',
+  choosing: n => `${n} is choosing a game…`,
+  takes: p => p === 0 ? 'You take the trick.' : `${TX.en.names[p]} takes the trick.`,
+  yourTurn: (d, g) => `<b>Your turn.</b> ${d === 0 ? `You play ${g}.` : `${TX.en.names[d]} plays ${g} — you and ${TX.en.names[3 - d]} defend.`}`,
+  playing: (p, d, g) => `${TX.en.names[p]} is playing… <span class="note">(${d === 0 ? 'you play' : TX.en.names[d] + ' plays'} ${g})</span>`,
+  verdict: (d, won) => d === 0 ? (won ? 'You win' : 'You lose') : `${TX.en.names[d]} ${won ? 'wins' : 'loses'}`,
+  details: 'Details',
+  thisHand: 'This hand', declBid: (d, b) => `${TX.en.names[d]} declared, bid ${b}.`,
+  bidBig: b => `Bid ${b}`, isDecl: d => d === 0 ? 'You are declarer.' : `${TX.en.names[d]} is declarer.`,
+  handN: n => `Hand ${n}`, dealt: (d, v) => `${TX.en.names[d]} dealt. Bidding: ${v || 'no bid yet'}.`,
+  lastTrick: 'Last trick', tookIt: p => p === 0 ? 'You took it.' : `${TX.en.names[p]} took it.`, noTrick: 'No trick played yet.',
+  yourSkat: 'Your skat', putAway: n => `${n} points put away.`,
+  bidLine: (l, b) => `<b>${l}</b>, bid ${b}.`,
+  nullWon: 'The declarer took no trick.', nullLost: 'The declarer took a trick, which ends a Null game.',
+  fixed: (v, won) => `Fixed value ${v}${won ? '' : ' · lost games count double'}`,
+  cardPts: (d, dp, op, k) => `Card points: ${TX.en.names[d]} ${dp} – defenders ${op} · ${k} trick${k === 1 ? '' : 's'} (the skat counts for the declarer).`,
+  overbid: (b, v, base) => `Overbid: the game was worth less than the bid of ${b}. It counts as lost at ${v} (the lowest multiple of ${base} that reaches the bid).`,
+  short: dp => `${dp} points is short of the 61 needed.`, swFail: 'Schwarz was announced but the defenders took a trick.', sFail: 'Schneider was announced but not reached.',
+  wonL: 'Won', lostL: 'Lost — counts double', putAwayL: 'Put away:',
+  sheetT: 'Score sheet', sheetP: 'Won games score their value, lost games twice their value against the declarer.',
+  hDecl: 'Declarer', hGame: 'Game', hBid: 'Bid', none: 'No games finished yet.', thrown: 'Thrown in',
+  newT: 'Start a new game?', newP: 'This clears the score sheet and deals a fresh hand.', newB2: 'Clear scores and deal',
+  rules: `<h2>How Skat works</h2>
+  <h3>Cards and deal</h3><p>32 cards, three players, ten cards each and two face down as the <b>skat</b>. Forehand (left of the dealer) leads the first trick. Card points: Ace 11, 10 10, King 4, Queen 3, Jack 2, 9/8/7 nothing — 120 in all.</p>
+  <h3>Bidding</h3><p>Middlehand bids to Forehand (18, 20, 22, 23, 24, 27, 30…); Forehand says “yes” to hold or passes. The survivor is then bid at by Rearhand. Whoever stays in becomes declarer and plays alone against the other two. If nobody bids, Forehand may play for 18 or the hand is thrown in. Only bid what your game will be worth.</p>
+  <h3>Skat and games</h3><p>The declarer picks up the skat and puts two cards away, or plays <b>hand</b> without looking. Then they name the game:</p>
+  <ul><li><b>Suit</b> — ♣ 12, ♠ 11, ♥ 10, ♦ 9. Trumps: ♣J ♠J ♥J ♦J, then A 10 K Q 9 8 7 of the trump suit.</li><li><b>Grand</b> — 24. Only the four Jacks are trump.</li><li><b>Null</b> — no trumps, order A K Q J 10 9 8 7; the declarer must take no trick. Worth 23, Hand 35, Ouvert 46, Ouvert Hand 59.</li></ul>
+  <p>Other suits rank A 10 K Q 9 8 7. You must follow the suit led (Jacks belong to trumps, except in Null); if you can't, you may trump or throw anything.</p>
+  <h3>Winning</h3><p>The declarer needs 61 card points, skat included. 90 or more is <b>Schneider</b>; all ten tricks is <b>Schwarz</b>. In a hand game you may announce Schneider or Schwarz, or play Ouvert (cards open, Schwarz required).</p>
+  <h3>Game value</h3><p>Base value × multiplier. The multiplier is “with” or “without” <i>n</i> top trumps (counted from ♣J down, skat included) + 1 for the game, + 1 each for Hand, Schneider, Schneider announced, Schwarz, Schwarz announced, Ouvert. If the value ends below the bid, the game is lost as overbid.</p>
+  <h3>Scoring</h3><p>A won game adds its value to the declarer’s score; a lost one subtracts twice its value.</p>`
+};
+TX.de = {
+  names: ['Du', 'Greta', 'Otto'],
+  suit: { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo', G: 'Grand', N: 'Null' },
+  rname: { A: 'As', T: 'Zehn', K: 'König', Q: 'Dame', J: 'Bube', 9: 'Neun', 8: 'Acht', 7: 'Sieben' },
+  ix: { J: 'B', Q: 'D', K: 'K', A: 'A', T: '10' },
+  cardOf: (r, s) => `${s} ${r}`,
+  suitG: { C: 'Eichel', S: 'Gras', H: 'Herz', D: 'Schellen' },
+  rnameG: { A: 'Daus', T: 'Zehn', K: 'König', Q: 'Ober', J: 'Unter', 9: 'Neun', 8: 'Acht', 7: 'Sieben' },
+  ixG: { J: 'U', Q: 'O', K: 'K', A: 'A', T: '10' },
+  deckB: 'Karten', deckT: 'Kartenbild', useB: 'Dieses Blatt verwenden', inUse: 'Aktiv',
+  decks: { modern: ['Modern', 'Vier Farben, auf einen Blick zu unterscheiden.'], classic: ['Französisch klassisch', 'Schwarz und Rot, klassische Augenbilder und doppelköpfige Bildkarten.'], german: ['Deutsches Blatt, bayerisches Bild', 'Eichel, Gras, Herz und Schellen auf hohen Karten: doppelköpfige König, Ober und Unter sowie die Sau (Daus) mit zwei Farbzeichen.'] },
+  deckNote: '<h3>Deutsches Blatt</h3><p>Mit dem deutschen Blatt (bayerisches Bild) gilt: Eichel = Kreuz, Gras (Grün) = Pik, Herz (Rot) = Herz, Schellen = Karo; Unter = Bube, Ober = Dame, Daus (in Bayern auch Sau) = As. Werte und Reihenfolge bleiben gleich, die vier Unter sind also die höchsten Trümpfe.</p>',
+  parts: { with: 'Mit', without: 'Ohne', game: 'Spiel', hand: 'Hand', schn: 'Schneider', schnA: 'Schneider angesagt', schw: 'Schwarz', schwA: 'Schwarz angesagt', ouv: 'Ouvert' },
+  sub: 'Zu dritt, gegen Greta und Otto', sheetB: 'Spielliste', rulesB: 'Regeln', newB: 'Neues Spiel', langB: 'English', langAria: 'Play in English', close: 'Schließen',
+  pos: ['Vorhand', 'Mittelhand', 'Hinterhand · Geber'],
+  yes: 'Ja', pass: 'Passe', thinking: 'Überlegt…', tookSkat: 'Skat aufgenommen', handBang: 'Hand!',
+  tricks: n => `${n} Stich${n === 1 ? '' : 'e'}`, declBadge: l => `Spielt ${l}`, skat: 'Skat',
+  wonBid: (b, picked) => `Du hast das Reizen mit <b>${b}</b> gewonnen. Wähle dein Spiel${picked ? ' und drücke zwei Karten' : ' (Handspiel)'}.`,
+  ouvShow: 'Ouvert (Karten offen)', annS: 'Schneider ansagen', annSw: 'Schwarz ansagen',
+  discard: n => `Wähle zwei Karten zum Drücken (${n}/2 gewählt) – ihre Augen zählen am Ende für dich.`,
+  nullNote: (l, v) => `${l} ist ${v} wert. Du darfst keinen Stich machen.`,
+  nullLow: (v, b, ouv) => `Nur ${v} wert, weniger als dein Reizwert ${b}.${ouv ? '' : ' Versuch es Ouvert.'}`,
+  matNote: (w, n, hand, mult, base, v) => `${w ? 'Mit' : 'Ohne'} ${n}${hand ? ' (nur deine Hand; der Skat kann das ändern)' : ''} · mindestens ${mult} × ${base} = ${v}.`,
+  belowBid: b => `Das liegt unter deinem Reizwert ${b}: Ohne weitere Stufen (z. B. Schneider) bist du überreizt und verlierst.`,
+  playG: l => `${l} spielen`,
+  waitBid: (n, ans) => `${n} ${ans ? 'antwortet' : 'reizt'}…`,
+  holds: (n, v) => `${n} hält <b>${v}</b>. Höher reizen oder passen.`,
+  yourBid: n => `Du reizt ${n}.`,
+  bidB: v => `${v} sagen`, bidThis: 'Diesen Wert sagen', jump: 'Zu einem höheren Reizwert springen',
+  asks: (n, v) => `${n} sagt <b>${v}</b>. Hältst du?`, holdB: v => `Ja (${v} halten)`,
+  openQ: 'Beide anderen haben gepasst. Spielst du für mindestens 18, oder wird eingepasst?', play18: 'Spielen (18)',
+  allPassed: 'Alle haben gepasst – das Spiel ist eingepasst.', nextB: 'Nächstes Spiel geben',
+  skatWait: (n, b) => `${n} hat das Reizen mit <b>${b}</b> gewonnen und entscheidet über den Skat…`,
+  skatQ: b => `Du hast das Reizen mit <b>${b}</b> gewonnen. Skat aufnehmen oder Hand spielen (eine Stufe mehr)?`,
+  pickB: 'Skat aufnehmen', handB: 'Hand spielen',
+  choosing: n => `${n} wählt das Spiel…`,
+  takes: p => p === 0 ? 'Du bekommst den Stich.' : `${TX.de.names[p]} bekommt den Stich.`,
+  yourTurn: (d, g) => `<b>Du bist dran.</b> ${d === 0 ? `Du spielst ${g}.` : `${TX.de.names[d]} spielt ${g} – du und ${TX.de.names[3 - d]} seid Gegenspieler.`}`,
+  playing: (p, d, g) => `${TX.de.names[p]} ist am Zug… <span class="note">(${d === 0 ? 'du spielst' : TX.de.names[d] + ' spielt'} ${g})</span>`,
+  verdict: (d, won) => d === 0 ? (won ? 'Du gewinnst' : 'Du verlierst') : `${TX.de.names[d]} ${won ? 'gewinnt' : 'verliert'}`,
+  details: 'Details',
+  thisHand: 'Dieses Spiel', declBid: (d, b) => d === 0 ? `Du spielst, gereizt bis ${b}.` : `${TX.de.names[d]} spielt, gereizt bis ${b}.`,
+  bidBig: b => `Gereizt: ${b}`, isDecl: d => d === 0 ? 'Du spielst allein.' : `${TX.de.names[d]} spielt allein.`,
+  handN: n => `Spiel ${n}`, dealt: (d, v) => `${d === 0 ? 'Du hast' : TX.de.names[d] + ' hat'} gegeben. Gereizt: ${v || 'noch nichts'}.`,
+  lastTrick: 'Letzter Stich', tookIt: p => p === 0 ? 'Du hast ihn bekommen.' : `${TX.de.names[p]} hat ihn bekommen.`, noTrick: 'Noch kein Stich gespielt.',
+  yourSkat: 'Dein Skat', putAway: n => `${n} Augen gedrückt.`,
+  bidLine: (l, b) => `<b>${l}</b>, gereizt bis ${b}.`,
+  nullWon: 'Der Alleinspieler hat keinen Stich gemacht.', nullLost: 'Der Alleinspieler hat einen Stich gemacht – damit ist das Nullspiel verloren.',
+  fixed: (v, won) => `Fester Wert ${v}${won ? '' : ' · verlorene Spiele zählen doppelt'}`,
+  cardPts: (d, dp, op, k) => `Augen: ${TX.de.names[d]} ${dp} – Gegenspieler ${op} · ${k} Stich${k === 1 ? '' : 'e'} (der Skat zählt für den Alleinspieler).`,
+  overbid: (b, v, base) => `Überreizt: Das Spiel war weniger wert als der Reizwert ${b}. Es zählt als verloren mit ${v} (das kleinste Vielfache von ${base}, das den Reizwert erreicht).`,
+  short: dp => `${dp} Augen reichen nicht – nötig sind 61.`, swFail: 'Schwarz war angesagt, aber die Gegenspieler haben einen Stich gemacht.', sFail: 'Schneider war angesagt, wurde aber nicht erreicht.',
+  wonL: 'Gewonnen', lostL: 'Verloren – zählt doppelt', putAwayL: 'Gedrückt:',
+  sheetT: 'Spielliste', sheetP: 'Gewonnene Spiele zählen ihren Wert, verlorene den doppelten Wert gegen den Alleinspieler.',
+  hDecl: 'Spieler', hGame: 'Spiel', hBid: 'Reizwert', none: 'Noch keine Spiele beendet.', thrown: 'Eingepasst',
+  newT: 'Neues Spiel beginnen?', newP: 'Das löscht die Spielliste und gibt neu.', newB2: 'Liste löschen und geben',
+  rules: `<h2>So geht Skat</h2>
+  <h3>Karten und Geben</h3><p>32 Karten, drei Spieler, je zehn Karten, zwei liegen verdeckt im <b>Skat</b>. Vorhand (links vom Geber) spielt zum ersten Stich aus. Augen: As 11, Zehn 10, König 4, Dame 3, Bube 2, 9/8/7 nichts – zusammen 120.</p>
+  <h3>Reizen</h3><p>Mittelhand sagt Vorhand Reizwerte an (18, 20, 22, 23, 24, 27, 30 …); Vorhand hält mit „Ja“ oder passt. Danach reizt Hinterhand den Verbliebenen. Wer übrig bleibt, spielt allein gegen die beiden anderen. Reizt niemand, darf Vorhand für 18 spielen, sonst wird eingepasst. Reize nur so hoch, wie dein Spiel wert ist.</p>
+  <h3>Skat und Spiele</h3><p>Der Alleinspieler nimmt den Skat auf und drückt zwei Karten, oder spielt <b>Hand</b>, ohne ihn anzusehen. Dann sagt er das Spiel an:</p>
+  <ul><li><b>Farbspiel</b> – Kreuz 12, Pik 11, Herz 10, Karo 9. Trümpfe: ♣B ♠B ♥B ♦B, dann A 10 K D 9 8 7 der Trumpffarbe.</li><li><b>Grand</b> – 24. Nur die vier Buben sind Trumpf.</li><li><b>Null</b> – keine Trümpfe, Reihenfolge A K D B 10 9 8 7; der Alleinspieler darf keinen Stich machen. Wert 23, Hand 35, Ouvert 46, Ouvert Hand 59.</li></ul>
+  <p>Die übrigen Farben: A 10 K D 9 8 7. Es herrscht Farbzwang (die Buben gehören zum Trumpf, außer im Null); wer nicht bedienen kann, darf stechen oder abwerfen.</p>
+  <h3>Gewinnen</h3><p>Der Alleinspieler braucht 61 Augen, der Skat zählt mit. Ab 90 Augen sind die Gegenspieler <b>Schneider</b>; alle zehn Stiche sind <b>Schwarz</b>. Im Handspiel kann man Schneider oder Schwarz ansagen oder Ouvert spielen (Karten offen, Schwarz ist Pflicht).</p>
+  <h3>Spielwert</h3><p>Grundwert × Stufen. Die Stufen: „mit“ oder „ohne“ <i>n</i> Spitzen (ab ♣B gezählt, Skat eingerechnet) + 1 für das Spiel, + je 1 für Hand, Schneider, Schneider angesagt, Schwarz, Schwarz angesagt, Ouvert. Liegt der Wert unter dem Reizwert, ist das Spiel überreizt und verloren.</p>
+  <h3>Abrechnung</h3><p>Ein gewonnenes Spiel bringt dem Alleinspieler seinen Wert; ein verlorenes kostet ihn den doppelten Wert.</p>`
+};
+const BIDS = (() => {
+  const s = new Set([23, 35, 46, 59]);
+  for (const b of [9, 10, 11, 12]) for (let m = 2; m <= 18; m++) s.add(b * m);
+  for (let m = 2; m <= 11; m++) s.add(24 * m);
+  return [...s].filter(x => x >= 18).sort((a, b) => a - b);
+})();
+const nextBid = v => BIDS.find(x => x > v);
+
+const st = c => c[0], rk = c => c[1], pts = c => PTS[rk(c)];
+const sumPts = a => a.reduce((s, c) => s + pts(c), 0);
+const isT = (c, g) => g.t !== 'N' && (rk(c) === 'J' || st(c) === g.t);
+const eff = (c, g) => isT(c, g) ? 'T' : st(c);
+function str(c, g) {
+  if (g.t === 'N') return NULLO.indexOf(rk(c));
+  if (rk(c) === 'J') return 30 + 3 - SU.indexOf(st(c));
+  const v = NORM.indexOf(rk(c));
+  return isT(c, g) ? 20 + v : v;
+}
+const beats = (a, b, g) => (isT(a, g) && !isT(b, g)) || (eff(a, g) === eff(b, g) && str(a, g) > str(b, g));
+function winner(trick, g) {
+  let w = 0;
+  for (let i = 1; i < trick.length; i++) if (beats(trick[i].c, trick[w].c, g)) w = i;
+  return trick[w].p;
+}
+function legal(h, trick, g) {
+  if (!trick.length) return h.slice();
+  const l = eff(trick[0].c, g), f = h.filter(c => eff(c, g) === l);
+  return f.length ? f : h.slice();
+}
+function mats(cards, g) {
+  const order = ['CJ', 'SJ', 'HJ', 'DJ'];
+  if (g.t !== 'G') order.push(...[...'ATKQ987'].map(r => g.t + r));
+  const w = cards.includes(order[0]);
+  let n = 0;
+  for (const o of order) { if (cards.includes(o) === w) n++; else break; }
+  return { with: w, n };
+}
+function sortH(h, g) {
+  g = g || { t: 'G' };
+  const grp = c => (g.t !== 'N' && isT(c, g)) ? 0 : 1 + SU.indexOf(st(c));
+  return [...h].sort((a, b) => grp(a) - grp(b) || str(b, g) - str(a, g));
+}
+const nullVal = g => g.ouv ? (g.hand ? 59 : 46) : (g.hand ? 35 : 23);
+function label(g) {
+  const t = TX[L];
+  if (g.t === 'N') return 'Null' + (g.ouv ? ' Ouvert' : '') + (g.hand ? ' Hand' : '');
+  return suitName(g.t) + (g.hand ? ' Hand' : '') + (g.ouv ? ' Ouvert' : g.swa ? ', ' + t.parts.schwA : g.sa ? ', ' + t.parts.schnA : '');
+}
+const minBy = (a, f) => a.reduce((m, x) => f(x) < f(m) ? x : m);
+const maxBy = (a, f) => a.reduce((m, x) => f(x) > f(m) ? x : m);
+function rnd(n) {
+  try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; } catch (e) { return Math.floor(Math.random() * n); }
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ---------- state ---------- */
+let S = null, showResult = false;
+const fresh = () => ({ v: 1, scores: [0, 0, 0], sheet: [], dealer: 2, n: 0, r: null });
+
+function deal() {
+  S.n++;
+  const d = S.dealer, V = (d + 1) % 3, M = (d + 2) % 3, H = d, order = [V, M, H];
+  const deck = shuffle(ALL), hands = [[], [], []];
+  let i = 0;
+  const give = k => order.forEach(p => { hands[p].push(...deck.slice(i, i + k)); i += k; });
+  give(3); const skat = deck.slice(i, i + 2); i += 2; give(4); give(3);
+  S.r = {
+    phase: 'bid', hands, skat, V, M, H,
+    bid: { stage: 1, asker: M, listener: V, value: 0, turn: M, wait: 'bid', said: ['', '', ''] },
+    maxBid: hands.map(h => plan(h).max),
+    decl: -1, bidVal: 0, game: null, picked: false, orig12: null, skatOut: null, aiHand: null,
+    trick: [], turn: -1, won: [[], [], []], tc: [0, 0, 0], last: null, played: [], voids: [{}, {}, {}],
+    res: null, sel: [], dg: { t: null, sa: false, swa: false, ouv: false }
+  };
+}
+
+/* ---------- bidding ---------- */
+function doBid(p, x) {
+  const b = S.r.bid;
+  if (b.turn !== p || b.wait !== 'bid' || !BIDS.includes(x) || x <= b.value) return;
+  b.value = x; b.said[p] = String(x); b.turn = b.listener; b.wait = 'answer';
+}
+function answer(p, yes) {
+  const b = S.r.bid;
+  if (b.turn !== p || b.wait !== 'answer') return;
+  if (yes) { b.said[p] = 'yes'; b.turn = b.asker; b.wait = 'bid'; }
+  else { b.said[p] = 'pass'; endStage(b.asker); }
+}
+function passBid(p) {
+  const b = S.r.bid;
+  if (b.turn !== p || b.wait !== 'bid') return;
+  b.said[p] = 'pass'; endStage(b.listener);
+}
+function endStage(surv) {
+  const r = S.r, b = r.bid;
+  if (b.stage === 1) {
+    b.stage = 2; b.asker = r.H; b.listener = surv; b.turn = r.H; b.wait = 'bid';
+  } else if (b.value > 0) {
+    becomeDeclarer(surv, b.value);
+  } else {
+    b.stage = 3; b.turn = surv; b.wait = 'open'; b.listener = surv;
+  }
+}
+function openPlay(p, play) {
+  const b = S.r.bid;
+  if (b.turn !== p || b.wait !== 'open') return;
+  if (play) { b.said[p] = '18'; becomeDeclarer(p, 18); }
+  else { b.said[p] = 'pass'; b.turn = -1; S.r.phase = 'passed'; S.sheet.push({ n: S.n, d: -1, g: null, bid: 0, won: false, score: 0, tot: S.scores.slice() }); }
+}
+function becomeDeclarer(p, val) {
+  const r = S.r;
+  r.decl = p; r.bidVal = val; r.bid.turn = -1;
+  r.orig12 = [...r.hands[p], ...r.skat];
+  r.phase = 'skat';
+}
+function pickup() {
+  const r = S.r;
+  if (r.phase !== 'skat') return;
+  r.hands[r.decl].push(...r.skat); r.picked = true; r.phase = 'declare'; r.sel = [];
+}
+function playHand() {
+  const r = S.r;
+  if (r.phase !== 'skat') return;
+  r.picked = false; r.phase = 'declare';
+}
+function declare(g, disc) {
+  const r = S.r, d = r.decl;
+  if (r.phase !== 'declare') return false;
+  const hand = !r.picked;
+  g = { t: g.t, hand, sa: hand && !!g.sa, swa: hand && !!g.swa, ouv: !!g.ouv };
+  if (g.t === 'N') g.sa = g.swa = false;
+  else {
+    if (!hand) g.ouv = false;
+    if (g.ouv) g.swa = true;
+    if (g.swa) g.sa = true;
+  }
+  if (r.picked) {
+    if (!disc || disc.length !== 2 || disc[0] === disc[1] || !disc.every(c => r.hands[d].includes(c))) return false;
+    r.hands[d] = r.hands[d].filter(c => !disc.includes(c));
+    r.skatOut = disc.slice();
+  } else r.skatOut = r.skat.slice();
+  r.game = g; r.phase = 'play'; r.turn = r.V; r.trick = []; r.sel = [];
+  return true;
+}
+
+/* ---------- play ---------- */
+function play(p, c) {
+  const r = S.r, g = r.game;
+  if (r.phase !== 'play' || r.turn !== p || r.trick.length >= 3) return false;
+  if (!legal(r.hands[p], r.trick, g).includes(c)) return false;
+  if (r.trick.length) { const l = eff(r.trick[0].c, g); if (eff(c, g) !== l) r.voids[p][l] = true; }
+  r.hands[p] = r.hands[p].filter(x => x !== c);
+  r.trick.push({ p, c }); r.played.push(c);
+  r.turn = r.trick.length === 3 ? -1 : (p + 1) % 3;
+  return true;
+}
+function collect() {
+  const r = S.r, g = r.game;
+  if (r.trick.length !== 3) return;
+  const w = winner(r.trick, g);
+  r.won[w].push(...r.trick.map(x => x.c)); r.tc[w]++;
+  r.last = { cards: r.trick, w }; r.trick = []; r.turn = w;
+  if ((g.t === 'N' && w === r.decl) || r.hands.every(h => !h.length)) finish();
+}
+function result(r) {
+  const g = r.game, d = r.decl, tricks = r.tc[d];
+  if (g.t === 'N') {
+    const v = nullVal(g), won = tricks === 0;
+    return { won, value: v, score: won ? v : -2 * v, tricks, parts: null, overbid: false };
+  }
+  const dp = sumPts(r.won[d]) + sumPts(r.skatOut);
+  const m = mats(r.orig12, g);
+  const sa = g.sa || g.swa || g.ouv, swa = g.swa || g.ouv;
+  const schn = dp >= 90 || dp <= 30, schw = tricks === 10 || tricks === 0;
+  const parts = [[m.with ? 'with' : 'without', m.n], ['game', 1]];
+  if (g.hand) parts.push(['hand', 1]);
+  if (schn || sa) parts.push(['schn', 1]);
+  if (sa) parts.push(['schnA', 1]);
+  if (schw || swa) parts.push(['schw', 1]);
+  if (swa) parts.push(['schwA', 1]);
+  if (g.ouv) parts.push(['ouv', 1]);
+  const mult = parts.reduce((s, x) => s + x[1], 0);
+  let value = BASE[g.t] * mult;
+  let won = dp >= 61 && (!sa || dp >= 90) && (!swa || tricks === 10);
+  const overbid = value < r.bidVal;
+  if (overbid) { won = false; value = BASE[g.t] * Math.ceil(r.bidVal / BASE[g.t]); }
+  return { won, value, score: won ? value : -2 * value, dp, op: 120 - dp, tricks, parts, mult, overbid };
+}
+function finish() {
+  const r = S.r, res = result(r);
+  r.res = res; r.phase = 'done'; r.turn = -1;
+  S.scores[r.decl] += res.score;
+  S.sheet.push({ n: S.n, d: r.decl, g: r.game, bid: r.bidVal, won: res.won, score: res.score, tot: S.scores.slice() });
+  showResult = true;
+}
+
+/* ---------- AI: hand evaluation ---------- */
+const JV = { C: 3, S: 2.5, H: 2, D: 1.75 };
+function evalSuit(cards, t) {
+  let s = 0, nT = 0;
+  for (const c of cards) {
+    if (rk(c) === 'J') { s += JV[st(c)]; nT++; }
+    else if (st(c) === t) { nT++; s += rk(c) === 'A' ? 1.5 : rk(c) === 'T' ? 1.25 : 0.75; }
+  }
+  for (const su of SU) {
+    if (su === t) continue;
+    const sc = cards.filter(c => st(c) === su && rk(c) !== 'J'), has = r => sc.some(c => rk(c) === r);
+    if (!sc.length) { s += nT >= 5 ? 0.6 : 0.2; continue; }
+    if (has('A')) s += 1.5;
+    if (has('T')) s += has('A') ? 1 : sc.length >= 3 ? 0.4 : 0;
+    if (has('K') && has('A') && has('T')) s += 0.4;
+    if (sc.length === 1 && !has('A')) s += 0.1;
+  }
+  if (nT < 4) s -= (4 - nT) * 1.5;
+  return s;
+}
+function evalGrand(cards) {
+  let s = 0, nJ = 0;
+  for (const c of cards) if (rk(c) === 'J') { s += JV[st(c)]; nJ++; }
+  for (const su of SU) {
+    const sc = cards.filter(c => st(c) === su && rk(c) !== 'J'), has = r => sc.some(c => rk(c) === r);
+    if (has('A')) s += 2;
+    if (has('T')) s += has('A') ? 1.5 : sc.length >= 3 ? 0.5 : 0;
+    if (has('A') && has('T') && has('K')) s += 0.6;
+    if (has('A') && has('T') && has('K') && has('Q')) s += 0.4;
+    if (has('A') && sc.length >= 4) s += (sc.length - 3) * 0.8;
+  }
+  if (nJ < 2) s -= 3;
+  if (!cards.includes('CJ') && !cards.includes('SJ')) s -= 1;
+  return s;
+}
+function nullRisk(cards) {
+  let risk = 0;
+  for (const su of SU) {
+    const idx = cards.filter(c => st(c) === su).map(c => NULLO.indexOf(rk(c))).sort((a, b) => a - b);
+    idx.forEach((v, i) => { if (v > 2 * i) risk++; });
+  }
+  return risk;
+}
+function plan(cards) {
+  const c = [];
+  for (const t of SU) {
+    const e = evalSuit(cards, t), m = mats(cards, { t }), n = m.with ? m.n : Math.min(m.n, 2);
+    c.push({ t, hand: false, v: BASE[t] * (n + 1), mg: e - 8.5 }, { t, hand: true, v: BASE[t] * (n + 2), mg: e - 11 });
+  }
+  const eg = evalGrand(cards), mg = mats(cards, { t: 'G' }), ng = mg.with ? mg.n : Math.min(mg.n, 2);
+  c.push({ t: 'G', hand: false, v: 24 * (ng + 1), mg: eg - 12 }, { t: 'G', hand: true, v: 24 * (ng + 2), mg: eg - 14.5 });
+  const nr = nullRisk(cards);
+  c.push({ t: 'N', hand: false, v: 23, mg: 1.5 - 1.5 * nr }, { t: 'N', hand: true, v: 35, mg: 0.5 - 2 * nr });
+  const ok = c.filter(x => x.mg >= 0);
+  return { c, max: ok.length ? Math.max(...ok.map(x => x.v)) : 0 };
+}
+function chooseDeclare(h, bid) {
+  // best discard for each game, then: the most valuable safe game, else the safest that reaches the bid
+  const per = [];
+  for (const t of [...SU, 'G', 'N']) {
+    const g = { t }, val = t === 'N' ? 23 : BASE[t] * (mats(h, g).n + 1);
+    let top = null;
+    for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) {
+      const disc = [h[i], h[j]], kept = h.filter((_, k) => k !== i && k !== j);
+      let mg;
+      if (t === 'N') mg = 1.5 - 1.5 * nullRisk(kept) - kept.reduce((s, c) => s + str(c, g), 0) * 0.005;
+      else mg = (t === 'G' ? evalGrand(kept) - 12 : evalSuit(kept, t) - 8.5) + sumPts(disc) * 0.06;
+      if (!top || mg > top.mg) top = { t, disc, mg, val };
+    }
+    per.push(top);
+  }
+  const reach = per.filter(c => c.val >= bid), safe = reach.filter(c => c.mg >= 0);
+  const grand = safe.find(c => c.t === 'G');
+  if (grand) return grand;
+  if (reach.length) return maxBy(reach, c => c.mg);
+  return maxBy(per.filter(c => c.t !== 'N'), c => c.mg + (c.val * 2 >= bid ? 5 : 0));
+}
+
+/* ---------- AI: turns ---------- */
+function aiBid(p) {
+  const b = S.r.bid, mx = S.r.maxBid[p];
+  if (b.wait === 'bid') { const nx = nextBid(b.value); if (nx && nx <= mx) doBid(p, nx); else passBid(p); }
+  else if (b.wait === 'answer') answer(p, b.value <= mx);
+  else if (b.wait === 'open') openPlay(p, mx >= 18);
+}
+function aiSkat(p) {
+  const r = S.r, all = plan(r.hands[p]).c.filter(x => x.v >= r.bidVal && x.mg >= 0);
+  const pickOk = all.some(x => !x.hand), cands = all.filter(x => x.hand && (x.mg >= 1 || !pickOk));
+  if (cands.length) { r.aiHand = maxBy(cands, x => x.mg); playHand(); }
+  else pickup();
+}
+function aiDeclare(p) {
+  const r = S.r;
+  if (!r.picked) {
+    let c = r.aiHand;
+    if (!c) c = maxBy(plan(r.hands[p]).c.filter(x => x.hand && (x.t !== 'N' || x.v >= r.bidVal)), x => x.mg + (x.v >= r.bidVal ? 5 : 0));
+    declare({ t: c.t }, []);
+  } else {
+    const c = chooseDeclare(r.hands[p], r.bidVal);
+    declare({ t: c.t }, c.disc);
+  }
+}
+function aiCard(p) {
+  const r = S.r, g = r.game, h = r.hands[p], L = legal(h, r.trick, g), d = r.decl, me = p === d;
+  if (L.length === 1) return L[0];
+  const known = new Set([...r.played, ...h]);
+  if (me) r.skatOut.forEach(c => known.add(c));
+  const unk = ALL.filter(c => !known.has(c));
+  const ctx = { r, g, h, L, p, d, me, unk, enemies: me ? [0, 1, 2].filter(q => q !== d) : [d], partner: me ? -1 : 3 - p - d };
+  return g.t === 'N' ? aiNull(ctx) : aiTrump(ctx);
+}
+function higherOut(c, x) { return x.unk.some(u => eff(u, x.g) === eff(c, x.g) && str(u, x.g) > str(c, x.g)); }
+function sure(c, x) {
+  if (higherOut(c, x)) return false;
+  if (isT(c, x.g)) return true;
+  if (!x.unk.some(u => isT(u, x.g))) return true;
+  const s = st(c);
+  if (x.enemies.some(q => x.r.voids[q][s])) return false;
+  return x.unk.filter(u => eff(u, x.g) === s).length >= (x.me ? 3 : 2);
+}
+function aiTrump(x) {
+  const { r, g, h, L, d, me, unk, partner } = x, T = c => isT(c, g);
+  const low = a => minBy(a, c => pts(c) + (T(c) ? 6 + str(c, g) * 0.3 : 0) + h.filter(y => !T(y) && st(y) === st(c)).length * 0.1);
+  const smear = a => maxBy(a, c => pts(c) - (T(c) ? (rk(c) === 'J' ? 50 : 4) : 0));
+  if (!r.trick.length) {
+    const side = h.filter(c => !T(c)), myT = h.filter(T);
+    if (me) {
+      const outT = unk.filter(T).length;
+      if (myT.length && outT) {
+        const sT = myT.filter(c => sure(c, x));
+        if (sT.length) return minBy(sT, c => str(c, g));
+        if (myT.length >= outT || myT.length >= 4) return minBy(myT, c => pts(c) * 2 + str(c, g));
+      }
+      const sS = side.filter(c => sure(c, x));
+      if (sS.length) return maxBy(sS, pts);
+      if (side.length) return minBy(side, c => side.filter(y => st(y) === st(c)).length * 2 + pts(c) * 0.5 + str(c, g) * 0.05);
+      return minBy(h, c => str(c, g));
+    }
+    const sS = side.filter(c => sure(c, x));
+    if (sS.length) return maxBy(sS, pts);
+    if (side.length) return minBy(side, c => {
+      const s = st(c), mine = side.filter(y => st(y) === s);
+      let k = pts(c) * 0.6 + str(c, g) * 0.05;
+      if (mine.some(y => rk(y) === 'T') && !mine.some(y => rk(y) === 'A')) k += 4;
+      if (r.voids[d][s]) k += 3;
+      if (r.voids[partner][s] && !r.voids[d][s]) k -= 3;
+      return k;
+    });
+    return minBy(h, c => str(c, g));
+  }
+  const lead = r.trick[0].c, wp = winner(r.trick, g), wc = r.trick.find(y => y.p === wp).c;
+  const tp = sumPts(r.trick.map(y => y.c)), last = r.trick.length === 2;
+  const wins = L.filter(c => beats(c, wc, g));
+  if (!me && wp !== d) {
+    if (last || sure(wc, x)) return smear(L);
+    const sw = wins.filter(c => sure(c, x));
+    if (sw.length) return maxBy(sw, c => pts(c) - (T(c) ? 20 : 0));
+    return low(L);
+  }
+  if (wins.length) {
+    if (last) {
+      const take = minBy(wins, c => T(c) ? (rk(c) === 'J' ? 12 + str(c, g) * 0.1 : pts(c) >= 10 ? 8 : 1 + str(c, g) * 0.05) : -pts(c));
+      const costly = T(take) && !T(lead) && (rk(take) === 'J' || pts(take) >= 10);
+      return costly && tp < 4 ? low(L) : take;
+    }
+    const sw = wins.filter(c => sure(c, x));
+    if (sw.length) return minBy(sw, c => T(c) ? str(c, g) : -pts(c));
+    if (me && tp >= 10) return maxBy(wins, c => str(c, g) + (T(c) ? 100 : 0));
+  }
+  return low(L);
+}
+function aiNull(x) {
+  const { r, g, L, d, me, unk } = x, s = c => str(c, g);
+  if (!r.trick.length) {
+    if (me) return minBy(L, c => {
+      const hi = unk.filter(u => st(u) === st(c) && s(u) > s(c)).length;
+      return s(c) - hi * 0.3 + (hi === 0 ? 50 : 0);
+    });
+    if (r.game.ouv) {
+      const o = L.filter(c => { const ds = r.hands[d].filter(y => st(y) === st(c)); return ds.length && ds.every(y => s(y) > s(c)); });
+      if (o.length) return minBy(o, s);
+    }
+    return minBy(L, c => s(c) + (r.voids[d][st(c)] ? 20 : 0));
+  }
+  const ls = st(r.trick[0].c), follow = L.some(c => st(c) === ls);
+  const topE = r.trick.reduce((m, y) => st(y.c) === ls && s(y.c) > s(m.c) ? y : m, r.trick[0]);
+  const under = L.filter(c => st(c) === ls && s(c) < s(topE.c));
+  if (me) {
+    if (follow) return under.length ? maxBy(under, s) : (r.trick.length === 2 ? maxBy(L, s) : minBy(L, s));
+    return maxBy(L, s);
+  }
+  if (r.trick.some(y => y.p === d) && topE.p !== d) return maxBy(L, s);
+  if (follow) return under.length ? maxBy(under, s) : minBy(L, s);
+  return maxBy(L, s);
+}
+function aiAct(p) {
+  const r = S.r;
+  if (r.phase === 'bid') aiBid(p);
+  else if (r.phase === 'skat') aiSkat(p);
+  else if (r.phase === 'declare') aiDeclare(p);
+  else if (r.phase === 'play') play(p, aiCard(p));
+}
+
+/* ---------- test hook ---------- */
+if (self.SKAT_TEST) {
+  self.SK = { get S() { return S; }, set S(v) { S = v; }, fresh, deal, aiAct, collect, result, legal, winner, mats, beats, str, isT, pts, sumPts, BIDS, label, declare, play, pickup, playHand, doBid, answer, passBid, openPlay, plan, ALL };
+} else {
+
+/* ---------- UI ---------- */
+let timer = 0;
+const $ = id => document.getElementById(id);
+const hot = self.claude && self.claude.hot;
+const tt = () => TX[L];
+const nm = p => tt().names[p];
+
+function fig(r, s) {
+  const hat = r === 'K' ? '<path d="M10 15 11 5 15.5 10 20 3 24.5 10 29 5 30 15Z" fill="#e6b955" stroke="#7a5512" stroke-width=".8"/>'
+    : r === 'Q' ? '<path d="M12 15Q20 2 28 15Z" fill="#e6b955" stroke="#7a5512" stroke-width=".8"/><circle cx="20" cy="7.5" r="1.8" fill="currentColor"/>'
+    : '<path d="M11 15Q20 5 29 15Z" fill="currentColor"/><path d="M27 10q5-7 9-3" stroke="#e6b955" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
+  const beard = r === 'K' ? '<path d="M14 23q6 11 12 0q-6 3-12 0Z" fill="#8a6440"/>' : '';
+  const hair = r === 'Q' ? '<path d="M12.5 18q-2 10 2 13M27.5 18q2 10-2 13" stroke="#7a4a20" stroke-width="2.4" fill="none"/>' : '';
+  return `<svg class="fig" viewBox="0 0 40 58" aria-hidden="true"><path d="M5 58Q6 33 20 31Q34 33 35 58Z" fill="currentColor"/><path d="M13 32Q20 39 27 32" fill="#fff"/>${hair}<circle cx="20" cy="21" r="7.5" fill="#f2d2b2"/><circle cx="17.3" cy="20" r=".9" fill="#222"/><circle cx="22.7" cy="20" r=".9" fill="#222"/>${beard}${hat}<use href="#f-${s}" x="15" y="42" width="10" height="10" style="color:#fff"/></svg>`;
+}
+const pipUse = (s, deck, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 100 100" aria-hidden="true"><use href="#${deck === 'german' ? 'g' : 'f'}-${s}" width="100" height="100"/></svg>`;
+const PIPS = {
+  7: [[25, 15], [75, 15], [50, 32], [25, 50], [75, 50], [25, 85], [75, 85]],
+  8: [[25, 15], [75, 15], [50, 32], [25, 50], [75, 50], [50, 68], [25, 85], [75, 85]],
+  9: [[25, 15], [75, 15], [25, 38], [75, 38], [50, 50], [25, 62], [75, 62], [25, 85], [75, 85]],
+  T: [[25, 15], [75, 15], [50, 27], [25, 38], [75, 38], [25, 62], [75, 62], [50, 73], [25, 85], [75, 85]]
+};
+function courtClassic(r, s) {
+  const col = { K: ['#c8102e', '#e8b425', '#1f4aa8'], Q: ['#1f4aa8', '#c8102e', '#e8b425'], J: ['#e8b425', '#1f4aa8', '#c8102e'] }[r];
+  const hat = r === 'K' ? '<path d="M15 9.5 15.5 4 18 7 20 3 22 7 24.5 4 25 9.5Z" fill="#e8b425" stroke="#222" stroke-width=".5"/>'
+    : r === 'Q' ? '<path d="M15.5 9.8Q20 2.5 24.5 9.8Z" fill="#e8b425" stroke="#222" stroke-width=".5"/><circle cx="20" cy="5.6" r="1" fill="#c8102e"/>'
+    : `<path d="M14.5 10Q20 3 25.5 10Z" fill="${col[2]}" stroke="#222" stroke-width=".5"/><path d="M25 8q4-4 5-1" stroke="#222" stroke-width=".6" fill="none"/>`;
+  const extra = r === 'K' ? '<path d="M16.5 15q3.5 6 7 0z" fill="#6b4a2a"/><path d="M30 7v21M28 11h4" stroke="#555" stroke-width="1"/>'
+    : r === 'Q' ? `<path d="M15.8 11q-1.8 6 .8 9M24.2 11q1.8 6-.8 9" stroke="#b07a1e" stroke-width="1.4" fill="none"/><circle cx="29" cy="22" r="2" fill="${col[1]}" stroke="#222" stroke-width=".4"/>`
+    : '<path d="M30 6v22" stroke="#555" stroke-width="1"/><path d="M28.5 7l1.5-4 1.5 4z" fill="#555"/>';
+  const half = `<path d="M7 29Q9 19 20 18Q31 19 33 29Z" fill="${col[0]}" stroke="#222" stroke-width=".6"/><path d="M12 29 20 18.6 23 19 16 29Z" fill="${col[1]}"/><path d="M15 19.5Q20 23 25 19.5" fill="#fff" stroke="#222" stroke-width=".5"/><circle cx="20" cy="13" r="4.5" fill="#f3d6b8" stroke="#222" stroke-width=".5"/><circle cx="18.4" cy="12.6" r=".55" fill="#222"/><circle cx="21.6" cy="12.6" r=".55" fill="#222"/>${extra}${hat}<use href="#f-${s}" x="9.2" y="3.5" width="6" height="6"/>`;
+  return `<svg viewBox="0 0 30 58" aria-hidden="true"><rect x=".5" y=".5" width="29" height="57" rx="1.5" fill="#fffdf6" stroke="#222" stroke-width=".7"/><g transform="translate(-5 0)">${half}</g><g transform="rotate(180 15 29) translate(-5 0)">${half}</g><path d="M.5 29h29" stroke="#222" stroke-width=".5"/></svg>`;
+}
+// Bavarian pattern (German suits): double-headed courts, two-pip Daus, X banner on the Ten
+const PIPSG = {
+  7: [[22, 8], [78, 8], [50, 29], [22, 50], [78, 50], [22, 92], [78, 92]],
+  8: [[22, 8], [78, 8], [22, 36], [78, 36], [22, 64], [78, 64], [22, 92], [78, 92]],
+  9: [[22, 8], [78, 8], [22, 36], [78, 36], [50, 50], [22, 64], [78, 64], [22, 92], [78, 92]],
+  T: [[22, 8], [78, 8], [22, 29], [78, 29], [22, 50], [78, 50], [22, 71], [78, 71], [22, 92], [78, 92]]
+};
+function courtGerman(r, s) {
+  const ink = '#2a1a10', skin = '#f2d2b2';
+  const [coat, slash] = { C: ['#3c6fb4', '#e8b425'], S: ['#2f7d3a', '#c62828'], H: ['#c62828', '#e8b425'], D: ['#e0a91f', '#c62828'] }[s];
+  const pip = (x, y, w) => `<use href="#g-${s}" x="${x}" y="${y}" width="${w}" height="${w}"/>`;
+  const face = (cy) => `<circle cx="20" cy="${cy}" r="5" fill="${skin}" stroke="${ink}" stroke-width=".4"/><circle cx="18.2" cy="${cy - .6}" r=".55" fill="${ink}"/><circle cx="21.8" cy="${cy - .6}" r=".55" fill="${ink}"/>`;
+  const halberd = `<path d="M7.5 35V19" stroke="#7a5512" stroke-width="1"/><path d="M7.5 20h4l-1.4 3.6H7.5z" fill="#9aa3ad" stroke="${ink}" stroke-width=".3"/><path d="M7.5 16.5l-1 2.6h2z" fill="#9aa3ad"/>`;
+  const sword = `<path d="M8 34 12.5 17" stroke="#b9c1c9" stroke-width="1.4"/><path d="M6.2 30.6l4.6 1.2" stroke="#7a5512" stroke-width="1.2"/>`;
+  let half;
+  if (r === 'K') {
+    half = `<path d="M6 35Q7 21 20 20Q33 21 34 35Z" fill="${coat}" stroke="${ink}" stroke-width=".6"/><path d="M20 23v12" stroke="${slash}" stroke-width="1.8"/>`
+      + `<path d="M12 22Q20 27.5 28 22L27 19.5Q20 24.5 13 19.5Z" fill="#fff" stroke="${ink}" stroke-width=".4"/><circle cx="15.5" cy="22.6" r=".5" fill="${ink}"/><circle cx="20" cy="24" r=".5" fill="${ink}"/><circle cx="24.5" cy="22.6" r=".5" fill="${ink}"/>`
+      + `<path d="M8 34 11 19" stroke="#b8860b" stroke-width="1.2"/><circle cx="11.2" cy="18" r="1.7" fill="#e6b955" stroke="${ink}" stroke-width=".4"/>`
+      + face(13.5) + `<path d="M15.6 15q4.4 9 8.8 0q-4.4 2.5-8.8 0Z" fill="#8a6440"/>`
+      + `<path d="M14.5 9.6 15 3.6 17.5 6.6 20 2.6 22.5 6.6 25 3.6 25.5 9.6Z" fill="#e6b955" stroke="${ink}" stroke-width=".5"/><circle cx="20" cy="7.6" r=".8" fill="#c62828"/>`
+      + pip(29, 1.5, 8.5);
+  } else {
+    const ober = r === 'Q';
+    const hat = ober
+      ? `<path d="M12.5 10.2Q20 3.5 27.5 10.2Q20 8.4 12.5 10.2Z" fill="#8b1a1a" stroke="${ink}" stroke-width=".4"/><path d="M24 7q5-6 9-3M24.5 8q5-3 8.5 0" stroke="#fff" stroke-width="1.1" fill="none"/>`
+      : `<path d="M14 10.6Q20 5.6 26 10.6Q20 9 14 10.6Z" fill="#2a2a2a" stroke="${ink}" stroke-width=".4"/><path d="M15 8.4q-4-5-7-3" stroke="${slash}" stroke-width="1" fill="none"/>`;
+    let prop = '';
+    if (ober && s === 'C') prop = `<ellipse cx="9" cy="27.5" rx="4.6" ry="6.4" fill="#c8942f" stroke="${ink}" stroke-width=".6"/><ellipse cx="9" cy="27.5" rx="2.4" ry="3.8" fill="none" stroke="#7a5512" stroke-width=".6"/>`;
+    else if (!ober && s === 'S') prop = `<path d="M22 17 34.5 19.5" stroke="#7a5512" stroke-width="1.1" stroke-linecap="round"/>`;
+    else if (s === 'H') prop = sword;
+    else prop = halberd;
+    const arm = ober
+      ? `<path d="M30 30Q35 21 33.5 12" stroke="${coat}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="33.4" cy="11.6" r="1.4" fill="${skin}"/>` + pip(28.5, 1, 9.5)
+      : `<path d="M30 27Q34 29 33 31" stroke="${coat}" stroke-width="3" fill="none" stroke-linecap="round"/>` + pip(28.5, 23, 9.5);
+    half = `<path d="M8 35Q9 22 20 21Q31 22 32 35Z" fill="${coat}" stroke="${ink}" stroke-width=".6"/><path d="M14 23.4v11.6M20 22.4v12.6M26 23.4v11.6" stroke="${slash}" stroke-width="1.6"/><path d="M15 22.2Q20 25.6 25 22.2" stroke="#fff" stroke-width="1.4" fill="none"/>`
+      + prop + face(14) + `<path d="M17.6 16.4q2.4-1.3 4.8 0" stroke="#4a2c10" stroke-width=".8" fill="none"/>` + hat + arm;
+  }
+  return `<svg viewBox="0 0 40 70" aria-hidden="true"><rect x=".5" y=".5" width="39" height="69" rx="2" fill="#fbf4e2" stroke="${ink}" stroke-width=".6"/><g>${half}</g><g transform="rotate(180 20 35)">${half}</g><path d="M.5 35h39" stroke="${ink}" stroke-width=".5"/></svg>`;
+}
+function dausGerman(s) {
+  const vine = '<path d="M20 52q-9 4-7 11q2 4 6 2M20 52q9 4 7 11q-2 4-6 2" stroke="#7a5512" stroke-width=".9" fill="none"/><path d="M14 61q-3-1-3-4M26 61q3-1 3-4" stroke="#3f8f2f" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 40 70" aria-hidden="true"><use href="#g-${s}" x="3" y="7" width="22" height="22"/><use href="#g-${s}" x="15" y="27" width="22" height="22"/><g transform="translate(-5 -6)">${vine}</g></svg>`;
+}
+function cardH(c, cls = '', tag = 'div', deck = DECK) {
+  const t = tt(), s = st(c), r = rk(c), lab = (deck === 'german' ? t.ixG : t.ix)[r] || r;
+  const rn = (deck === 'german' ? t.rnameG : t.rname)[r];
+  let face;
+  if (deck === 'modern') face = `<span class="pip">${'JQK'.includes(r) ? fig(r, s) : pipUse(s, deck, 'big')}</span>`;
+  else if (deck === 'german') {
+    if ('JQK'.includes(r)) face = `<span class="court">${courtGerman(r, s)}</span>`;
+    else if (r === 'A') face = `<span class="daus">${dausGerman(s)}</span>`;
+    else face = `<span class="pips">${PIPSG[r].map(([x, y]) => `<span class="pp" style="left:${x}%;top:${y}%">${pipUse(s, deck)}</span>`).join('')}</span>`;
+  }
+  else if ('JQK'.includes(r)) face = `<span class="court">${courtClassic(r, s)}</span>`;
+  else if (r === 'A') face = `<span class="pip">${pipUse(s, deck, 'ace')}</span>`;
+  else face = `<span class="pips">${PIPS[r].map(([x, y]) => `<span class="pp${deck === 'classic' && y > 50 ? ' fl' : ''}" style="left:${50 + (x - 50) * 0.88}%;top:${y}%">${pipUse(s, deck)}</span>`).join('')}</span>`;
+  const ix = deck === 'german' && !'JQKA'.includes(r) ? lab : `${lab}${pipUse(s, deck)}`;
+  const e = tag === 'button' ? 'button' : 'div';
+  return `<${e} class="card d-${deck} ${cls}" data-s="${s}" data-c="${c}" aria-label="${t.cardOf(rn, suitName(s, deck))}"${e === 'div' ? ' role="img"' : ''}><span class="ix">${ix}</span>${face}<span class="ix b">${ix}</span></${e}>`;
+}
+const backH = (deck = DECK) => `<div class="card back d-${deck}" aria-hidden="true"></div>`;
+
+function actor() {
+  const r = S.r;
+  if (!r) return -2;
+  if (r.phase === 'bid') return r.bid.turn;
+  if (r.phase === 'skat' || r.phase === 'declare') return r.decl;
+  if (r.phase === 'play') return r.trick.length === 3 ? 'collect' : r.turn;
+  return -2;
+}
+function tick() {
+  clearTimeout(timer);
+  const a = actor();
+  if (a === 'collect') timer = setTimeout(() => { collect(); upd(); }, 1250);
+  else if (a === 1 || a === 2) timer = setTimeout(() => { aiAct(a); upd(); }, S.r.phase === 'play' ? 650 : 800);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(LKEY, L); localStorage.setItem(DKEY, DECK); } catch (e) {} }
+function upd() { render(); save(); tick(); }
+
+function seatRole(p) {
+  const r = S.r, pos = tt().pos;
+  return p === r.V ? pos[0] : p === r.M ? pos[1] : pos[2];
+}
+function bubble(p) {
+  const r = S.r, t = tt();
+  if (r.phase === 'bid' || r.phase === 'passed') {
+    const s = String(r.bid.said[p]).toLowerCase();
+    return s === 'yes' ? t.yes : s === 'pass' ? t.pass : s;
+  }
+  if (p === r.decl && r.phase === 'skat') return t.thinking;
+  if (p === r.decl && r.phase === 'declare') return r.picked ? t.tookSkat : t.handBang;
+  return '';
+}
+function seatH(p) {
+  const r = S.r, t = tt(), isD = p === r.decl && r.game;
+  let cards;
+  if (p === 0) {
+    const g = r.phase === 'declare' && r.decl === 0 && r.dg.t ? { t: r.dg.t } : r.game;
+    const h = sortH(r.hands[0], g);
+    const myTurn = r.phase === 'play' && r.turn === 0 && r.trick.length < 3;
+    const Lg = myTurn ? legal(r.hands[0], r.trick, r.game) : [];
+    const pick = r.phase === 'declare' && r.decl === 0 && r.picked;
+    cards = `<div id="hand">${h.map(c => {
+      let cls = '';
+      if (myTurn) cls = Lg.includes(c) ? 'ok' : 'dim';
+      if (pick) cls = 'ok' + (r.sel.includes(c) ? ' sel' : '') + (r.skat.includes(c) ? ' new' : '');
+      return cardH(c, cls, cls.includes('ok') ? 'button' : 'div');
+    }).join('')}</div>`;
+  } else if (isD && r.game.ouv) {
+    cards = `<div class="open">${sortH(r.hands[p], r.game).map(c => cardH(c)).join('')}</div>`;
+  } else cards = `<div class="backs">${r.hands[p].map(() => backH()).join('')}</div>`;
+  const tr = r.game ? `<span class="tricks">${t.tricks(r.tc[p])}</span>` : '';
+  const head = `<div class="who"><h3>${nm(p)}</h3><span class="badge">${seatRole(p)}</span>${isD ? `<span class="badge decl">${t.declBadge(label(r.game))}</span>` : ''}${tr}</div>`;
+  const bub = `<div class="bubble">${bubble(p)}</div>`;
+  return p === 0 ? bub + cards + head : head + bub + cards;
+}
+function centerH() {
+  const r = S.r;
+  if (r.phase === 'bid' || r.phase === 'skat' || r.phase === 'passed' || (r.phase === 'declare' && !r.picked))
+    return `<div class="skat">${backH()}${backH()}<span>${tt().skat}</span></div>`;
+  let tr = r.trick, win = -1;
+  if (r.phase === 'play' && tr.length === 3) win = winner(tr, r.game);
+  if (r.phase === 'done' && r.last) { tr = r.last.cards; win = r.last.w; }
+  return tr.map((x, i) => `<div class="slot s${x.p}${x.p === win ? ' win' : ''}" style="z-index:${i + 1}">${cardH(x.c)}</div>`).join('');
+}
+
+function declPanel() {
+  const r = S.r, t = tt(), dg = r.dg, hand = !r.picked;
+  const opts = [...SU, 'G'].map(k => `<button class="gbtn${dg.t === k ? ' on' : ''}" data-a="g" data-t="${k}" id="g-${k}">${k === 'G' ? 'Grand' : `<span class="s d-${DECK}" data-s="${k}">${pipUse(k, DECK)}</span>${suitName(k)}`} · ${BASE[k]}</button>`).join('');
+  const nullMax = hand ? 59 : 46;
+  const nb = `<button class="gbtn${dg.t === 'N' ? ' on' : ''}" data-a="g" data-t="N" id="g-N"${nullMax < r.bidVal ? ' disabled' : ''}>Null</button>`;
+  let tog = '';
+  const tb = (k, txt) => `<button class="${dg[k] ? 'on' : ''}" data-a="opt" data-k="${k}" id="o-${k}">${txt}</button>`;
+  if (dg.t === 'N') tog = tb('ouv', t.ouvShow);
+  else if (dg.t && hand) tog = tb('sa', t.annS) + tb('swa', t.annSw) + tb('ouv', 'Ouvert');
+  let info = '', ok = !!dg.t, warn = '';
+  if (r.picked) {
+    info += `<span class="note">${t.discard(r.sel.length)}</span> `;
+    if (r.sel.length !== 2) ok = false;
+  }
+  if (dg.t === 'N') {
+    const v = nullVal({ ouv: dg.ouv, hand });
+    info += `<span class="note">${t.nullNote(label({ t: 'N', ouv: dg.ouv, hand }), v)}</span>`;
+    if (v < r.bidVal) { ok = false; warn = t.nullLow(v, r.bidVal, dg.ouv); }
+  } else if (dg.t) {
+    const m = mats(r.hands[0], { t: dg.t });
+    const sa = dg.sa || dg.swa || dg.ouv, swa = dg.swa || dg.ouv;
+    const mult = m.n + 1 + (hand ? 1 : 0) + (sa ? 2 : 0) + (swa ? 2 : 0) + (dg.ouv ? 1 : 0);
+    const v = mult * BASE[dg.t];
+    info += `<span class="note">${t.matNote(m.with, m.n, hand, mult, BASE[dg.t], v)}</span>`;
+    if (v < r.bidVal) warn = t.belowBid(r.bidVal);
+  }
+  const g = dg.t ? label({ t: dg.t, hand, sa: dg.t !== 'N' && (dg.sa || dg.swa || dg.ouv), swa: dg.t !== 'N' && (dg.swa || dg.ouv), ouv: dg.ouv }) : '';
+  return `<p>${t.wonBid(r.bidVal, r.picked)}</p>
+  <div class="row">${opts}${nb}</div>${tog ? `<div class="row">${tog}</div>` : ''}
+  <p>${info}</p>${warn ? `<p class="warn">${warn}</p>` : ''}
+  <div class="row"><button class="pri" data-a="declare" id="b-declare"${ok ? '' : ' disabled'}>${dg.t ? t.playG(g) : t.playG('…')}</button></div>`;
+}
+function barH() {
+  const r = S.r, b = r.bid, t = tt();
+  if (r.phase === 'bid') {
+    if (b.turn !== 0) return `<p>${t.waitBid(nm(b.turn), b.wait === 'answer')}</p>`;
+    if (b.wait === 'bid') {
+      const nx = nextBid(b.value), more = nx ? BIDS.filter(x => x > nx).slice(0, 30) : [];
+      return `<p>${b.value ? t.holds(nm(b.listener), b.value) : t.yourBid(nm(b.listener))}</p>
+      <div class="row">${nx ? `<button class="pri" data-a="bid" data-v="${nx}" id="b-bid">${t.bidB(nx)}</button>` : ''}
+      ${more.length ? `<select id="bidsel" aria-label="${t.jump}">${more.map(x => `<option>${x}</option>`).join('')}</select><button data-a="bidsel" id="b-bidsel">${t.bidThis}</button>` : ''}
+      <button data-a="pass" id="b-pass">${t.pass}</button></div>`;
+    }
+    if (b.wait === 'answer') return `<p>${t.asks(nm(b.asker), b.value)}</p>
+      <div class="row"><button class="pri" data-a="yes" id="b-yes">${t.holdB(b.value)}</button><button data-a="no" id="b-no">${t.pass}</button></div>`;
+    return `<p>${t.openQ}</p>
+      <div class="row"><button class="pri" data-a="play18" id="b-play18">${t.play18}</button><button data-a="throw" id="b-throw">${t.pass}</button></div>`;
+  }
+  if (r.phase === 'passed') return `<p>${t.allPassed}</p><div class="row"><button class="pri" data-a="next" id="b-next">${t.nextB}</button></div>`;
+  if (r.phase === 'skat') {
+    if (r.decl !== 0) return `<p>${t.skatWait(nm(r.decl), r.bidVal)}</p>`;
+    return `<p>${t.skatQ(r.bidVal)}</p>
+      <div class="row"><button class="pri" data-a="pickup" id="b-pickup">${t.pickB}</button><button data-a="hand" id="b-hand">${t.handB}</button></div>`;
+  }
+  if (r.phase === 'declare') return r.decl === 0 ? declPanel() : `<p>${t.choosing(nm(r.decl))}</p>`;
+  if (r.phase === 'play') {
+    const g = label(r.game);
+    if (r.trick.length === 3) return `<p>${t.takes(winner(r.trick, r.game))}</p>`;
+    if (r.turn === 0) return `<p>${t.yourTurn(r.decl, g)}</p>`;
+    return `<p>${t.playing(r.turn, r.decl, g)}</p>`;
+  }
+  if (r.phase === 'done') {
+    const res = r.res;
+    return `<p><b>${t.verdict(r.decl, res.won)}</b> ${label(r.game)} — ${res.score > 0 ? '+' : ''}${res.score}.</p>
+      <div class="row"><button data-a="result" id="b-result">${t.details}</button><button class="pri" data-a="next" id="b-next">${t.nextB}</button></div>`;
+  }
+  return '';
+}
+function infoH() {
+  const r = S.r, t = tt();
+  const game = r.game ? `<p class="big">${label(r.game)}</p><p>${t.declBid(r.decl, r.bidVal)}</p>`
+    : r.decl >= 0 ? `<p class="big">${t.bidBig(r.bidVal)}</p><p>${t.isDecl(r.decl)}</p>`
+    : `<p class="big">${t.handN(S.n)}</p><p>${t.dealt(S.dealer, r.bid.value)}</p>`;
+  const last = r.last ? `<div class="tiny">${r.last.cards.map(x => cardH(x.c)).join('')}</div><p>${t.tookIt(r.last.w)}</p>` : `<p>${t.noTrick}</p>`;
+  let mine = '';
+  if (r.decl === 0 && r.picked && r.skatOut) mine = `<section><h3>${t.yourSkat}</h3><div class="tiny">${r.skatOut.map(c => cardH(c)).join('')}</div><p>${t.putAway(sumPts(r.skatOut))}</p></section>`;
+  return `<section><h3>${t.thisHand}</h3>${game}</section><section><h3>${t.lastTrick}</h3>${last}</section>${mine}`;
+}
+function chipsH() {
+  const hi = Math.max(...S.scores);
+  return S.scores.map((s, p) => `<div class="chip${s === hi && s !== 0 ? ' lead' : ''}">${nm(p)}<b>${s}</b></div>`).join('');
+}
+function staticText() {
+  const t = tt();
+  document.documentElement.lang = L;
+  document.documentElement.dataset.deck = DECK;
+  $('sub').textContent = t.sub;
+  $('b-sheet').textContent = t.sheetB;
+  $('b-rules').textContent = t.rulesB;
+  $('b-new').textContent = t.newB;
+  $('b-deck').textContent = t.deckB;
+  $('b-lang').textContent = t.langB;
+  $('b-lang').setAttribute('aria-label', t.langAria);
+  $('b-lang').lang = L === 'en' ? 'de' : 'en';
+  $('b-home').textContent = L === 'de' ? '← Spiele' : '← Games';
+  $('b-home').setAttribute('aria-label', L === 'de' ? 'Zurück zu allen Spielen' : 'Back to all games');
+}
+function render() {
+  staticText();
+  $('chips').innerHTML = chipsH();
+  $('s1').innerHTML = seatH(1); $('s2').innerHTML = seatH(2); $('me').innerHTML = seatH(0);
+  const a = actor();
+  for (const [id, p] of [['s1', 1], ['s2', 2], ['me', 0]]) $(id).classList.toggle('turn', a === p);
+  $('center').innerHTML = centerH();
+  $('bar').innerHTML = barH();
+  $('info').innerHTML = infoH();
+  if (showResult) { showResult = false; openResult(); }
+}
+
+/* ---------- modals ---------- */
+let modalKind = null;
+function modal(html, kind) { modalKind = kind || null; $('mbody').innerHTML = html + `<div class="mrow"><button data-a="close" id="b-close">${tt().close}</button></div>`; $('modal').classList.add('open'); $('b-close').focus(); }
+function closeModal() { modalKind = null; $('modal').classList.remove('open'); }
+function partH(x) {
+  const t = tt(), k = x[0];
+  if (t.parts[k]) return k === 'with' || k === 'without' ? `${t.parts[k]} ${x[1]}` : `${t.parts[k]} 1`;
+  return k.startsWith('With') ? k : `${k} 1`;
+}
+function openResult() {
+  const r = S.r, res = r.res, d = r.decl, g = r.game, t = tt();
+  if (!res) return;
+  let body = `<h2 class="${res.won ? 'won' : 'lost'}">${t.verdict(d, res.won)}</h2><p>${t.bidLine(label(g), r.bidVal)}</p>`;
+  if (g.t === 'N') body += `<p>${res.tricks === 0 ? t.nullWon : t.nullLost}</p><p class="calc">${t.fixed(res.value, res.won)} → ${res.score > 0 ? '+' : ''}${res.score}</p>`;
+  else {
+    body += `<p>${t.cardPts(d, res.dp, res.op, res.tricks)}</p>
+    <p class="calc">${res.parts.map(partH).join(' + ')} = ${res.mult} × ${BASE[g.t]} = ${res.mult * BASE[g.t]}</p>`;
+    if (res.overbid) body += `<p class="lost">${t.overbid(r.bidVal, res.value, BASE[g.t])}</p>`;
+    else if (!res.won) body += `<p class="lost">${res.dp < 61 ? t.short(res.dp) : (g.swa || g.ouv) && res.tricks < 10 ? t.swFail : t.sFail}</p>`;
+    body += `<p class="calc">${res.won ? t.wonL : t.lostL}: ${res.score > 0 ? '+' : ''}${res.score}</p>`;
+  }
+  body += `<h3>${t.skat}</h3><div class="tiny">${r.skat.map(c => cardH(c)).join('')}</div>`;
+  if (r.picked) body += `<p>${t.putAwayL}</p><div class="tiny">${r.skatOut.map(c => cardH(c)).join('')}</div>`;
+  modal(body, 'result');
+}
+function openSheet() {
+  const t = tt();
+  const rows = S.sheet.slice().reverse().map(e => `<tr><td class="n">${e.n}</td><td>${e.d < 0 ? '—' : nm(e.d)}</td><td>${e.g ? label(e.g) : e.d < 0 ? t.thrown : (e.label || '')}</td><td class="n">${e.bid || ''}</td><td class="n ${e.score > 0 ? 'won' : e.score < 0 ? 'lost' : ''}">${e.score > 0 ? '+' : ''}${e.score || ''}</td>${e.tot.map(x => `<td class="n">${x}</td>`).join('')}</tr>`).join('');
+  modal(`<h2>${t.sheetT}</h2><p>${t.sheetP}</p>
+  <div class="scroll"><table><thead><tr><th class="n">#</th><th>${t.hDecl}</th><th>${t.hGame}</th><th class="n">${t.hBid}</th><th class="n">±</th>${t.names.map(n => `<th class="n">${n}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="8">${t.none}</td></tr>`}</tbody></table></div>`, 'sheet');
+}
+function openRules() { modal(tt().rules + tt().deckNote, 'rules'); }
+function openDeck() {
+  const t = tt(), sample = ['CJ', 'SQ', 'HK', 'DA', 'HT', 'C7'];
+  modal(`<h2>${t.deckT}</h2>` + DECKS.map(k => `<div class="dk"><h3>${t.decks[k][0]}</h3><p>${t.decks[k][1]}</p>
+    <div class="prev">${sample.map(c => cardH(c, '', 'div', k)).join('')}${backH(k)}</div>
+    <button class="${k === DECK ? '' : 'pri'}" data-a="deck" data-k="${k}" id="dk-${k}"${k === DECK ? ' disabled' : ''}>${k === DECK ? t.inUse : t.useB}</button></div>`).join(''), 'deck');
+}
+function openNew() { const t = tt(); modal(`<h2>${t.newT}</h2><p>${t.newP}</p><div class="mrow"><button class="pri" data-a="newyes" id="b-newyes">${t.newB2}</button></div>`, 'new'); }
+
+/* ---------- input ---------- */
+document.addEventListener('click', e => {
+  const cardEl = e.target.closest('#hand .card');
+  if (cardEl) return onCard(cardEl.dataset.c);
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  const r = S.r, a = b.dataset.a;
+  if (a === 'close') return closeModal();
+  if (a === 'sheet') return openSheet();
+  if (a === 'rules') return openRules();
+  if (a === 'result') return openResult();
+  if (a === 'new') return openNew();
+  if (a === 'deckopen') return openDeck();
+  if (a === 'deck') {
+    if (DECKS.includes(b.dataset.k)) DECK = b.dataset.k;
+    render(); save(); openDeck();
+    const nb = $('dk-' + DECK); if (nb) nb.focus();
+    return;
+  }
+  if (a === 'lang') {
+    L = L === 'en' ? 'de' : 'en';
+    const k = modalKind;
+    render(); save();
+    if (k === 'result') openResult(); else if (k === 'sheet') openSheet(); else if (k === 'rules') openRules(); else if (k === 'new') openNew(); else if (k === 'deck') openDeck();
+    return;
+  }
+  if (a === 'newyes') { closeModal(); S = fresh(); deal(); return upd(); }
+  if (a === 'next') { closeModal(); if (r.phase === 'done' || r.phase === 'passed') { S.dealer = (S.dealer + 1) % 3; deal(); } return upd(); }
+  if (a === 'bid') doBid(0, +b.dataset.v);
+  else if (a === 'bidsel') doBid(0, +$('bidsel').value);
+  else if (a === 'pass') passBid(0);
+  else if (a === 'yes') answer(0, true);
+  else if (a === 'no') answer(0, false);
+  else if (a === 'play18') openPlay(0, true);
+  else if (a === 'throw') openPlay(0, false);
+  else if (a === 'pickup' && r.decl === 0) pickup();
+  else if (a === 'hand' && r.decl === 0) playHand();
+  else if (a === 'g' && r.phase === 'declare' && r.decl === 0) {
+    r.dg = { t: b.dataset.t, sa: false, swa: false, ouv: false };
+  } else if (a === 'opt' && r.phase === 'declare' && r.decl === 0) {
+    const k = b.dataset.k, dg = r.dg, on = !dg[k];
+    dg[k] = on;
+    if (dg.t !== 'N') {
+      if (on && k === 'swa') dg.sa = true;
+      if (on && k === 'ouv') dg.sa = dg.swa = true;
+      if (!on && k === 'sa') dg.swa = dg.ouv = false;
+      if (!on && k === 'swa') dg.ouv = false;
+    }
+  } else if (a === 'declare' && r.phase === 'declare' && r.decl === 0) {
+    const dg = r.dg;
+    if (!dg.t) return;
+    if (!declare({ t: dg.t, sa: dg.sa, swa: dg.swa, ouv: dg.ouv }, r.sel.slice())) return;
+  } else return;
+  upd();
+});
+function onCard(c) {
+  const r = S.r;
+  if (r.phase === 'play' && r.turn === 0) { if (play(0, c)) upd(); return; }
+  if (r.phase === 'declare' && r.decl === 0 && r.picked) {
+    if (r.sel.includes(c)) r.sel = r.sel.filter(x => x !== c);
+    else if (r.sel.length < 2) r.sel.push(c);
+    else r.sel = [r.sel[1], c];
+    render(); save();
+  }
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ---------- boot ---------- */
+function valid(d) { return d && d.v === 1 && Array.isArray(d.scores) && d.r && Array.isArray(d.r.hands); }
+function start(data) {
+  let saved = null, lang = null, deck = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); lang = localStorage.getItem(LKEY); deck = localStorage.getItem(DKEY); } catch (e) {}
+  if (data && data.lang) lang = data.lang;
+  if (data && data.deck) deck = data.deck;
+  DECK = DECKS.includes(deck) ? deck : 'modern';
+  L = lang === 'de' || lang === 'en' ? lang : 'de';
+  S = valid(data && data.S) ? data.S : valid(data) ? data : valid(saved) ? saved : null;
+  if (!S) { S = fresh(); deal(); }
+  if (hot && hot.snapshot) hot.snapshot(() => ({ S, lang: L, deck: DECK }));
+  upd();
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+}
+}
+</script>
+</body>
+</html>
