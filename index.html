@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maximilian Hahn</title>
 <meta name="description" content="Personal website of Maximilian Hahn, with a collection of browser games.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{--bg:#f6f1e7;--ink:#22180f;--mute:#6b5d4d;--line:#22180f1f;--brass:#c4922a;--felt:#1c6a43;--felt2:#0e4128;--hot:#d2452f;--card:#fffdf8}
 *{box-sizing:border-box}
@@ -86,6 +84,9 @@ a.game:hover .dz:nth-child(even){transform:translateY(-4px) rotate(12deg)}
 .game.soon .art b{font:800 54px Bitter,serif;color:#22180f26}
 
 footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mute);font-size:14px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}
+footer a{color:var(--mute)}
+footer a:hover{color:var(--ink)}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -115,7 +116,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mute);fo
     <div class="games" id="game-list"></div>
   </section>
 
-  <footer>© <span id="year"></span> Maximilian Hahn</footer>
+  <footer><span>© <span id="year"></span> Maximilian Hahn</span><a href="datenschutz.html" data-t="privacy"></a></footer>
 </div>
 
 <script>
@@ -128,7 +129,7 @@ const TEXT = {
     lead: 'Willkommen in meiner Ecke des Internets. Hier sammle ich die Dinge, die ich zum Spaß baue.',
     cta: 'Spiel starten',
     gamesH: 'Spiele', gamesP: 'Such dir eins aus und spiel direkt im Browser. Ohne Installation, ohne Anmeldung.',
-    play: 'Spielen →', soonH: 'Bald mehr', soonP: 'Das nächste Spiel ist in Arbeit.', soonAria: 'Weitere Spiele folgen bald'
+    play: 'Spielen →', soonH: 'Bald mehr', soonP: 'Das nächste Spiel ist in Arbeit.', soonAria: 'Weitere Spiele folgen bald', privacy: 'Datenschutz'
   },
   en: {
     navGames: 'Games', langBtn: 'Deutsch', langAria: 'Auf Deutsch umschalten',
@@ -136,7 +137,7 @@ const TEXT = {
     lead: 'Welcome to my corner of the web. Here I collect the things I build for fun.',
     cta: 'Play a game',
     gamesH: 'Games', gamesP: 'Pick one and play right in your browser. No install, no sign-up.',
-    play: 'Play →', soonH: 'More soon', soonP: 'The next game is in the works.', soonAria: 'More games coming soon'
+    play: 'Play →', soonH: 'More soon', soonP: 'The next game is in the works.', soonAria: 'More games coming soon', privacy: 'Privacy'
   }
 };
 

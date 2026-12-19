@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skat</title>
 <meta name="claude:search" content="A browser game of Skat, the German three-player trick-taking card game, against two computer opponents. You bid, take the skat or play hand, declare suit, grand or null and play ten tricks on a green felt table, with a score sheet using the official game values. Switch between English and German, and between a modern four-colour deck, a classic French deck and a German-suited deck in the Bavarian pattern (Eichel, Gras, Herz, Schellen).">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--wood:#2a1a10;--rim:#5b3722;--felt:#1c6a43;--felt2:#0e4128;--ink:#f6f0e4;--mute:#cfc4b1;--brass:#e6b955;--hot:#ff6b57;--paper:#f7f2e8;--cw:clamp(46px,7.4vw,88px)}
 *{box-sizing:border-box;min-width:0}
@@ -138,6 +136,8 @@ td.n,th.n{text-align:right}
  .who h3{font-size:17px}
  table{font-size:13px}
 }
+.legal{max-width:1180px;margin:0 auto;padding:4px max(16px,3vw) 24px;text-align:center;font-size:13px}
+.legal a{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -164,6 +164,7 @@ td.n,th.n{text-align:right}
   <div id="bar" aria-live="polite"><p>Shuffling…</p></div>
   <div id="info"></div>
 </main>
+<footer class="legal"><a href="../datenschutz.html" id="b-privacy"></a></footer>
 <div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="mbody"></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="f-H" viewBox="0 0 100 100" fill="currentColor"><path d="M50 90C21 67 5 50 5 31 5 16 17 6 30 6c10 0 17 6 20 15 3-9 10-15 20-15 13 0 25 10 25 25 0 19-16 36-45 59Z"/></symbol>
@@ -985,6 +986,7 @@ function staticText() {
   $('b-deck').textContent = t.deckB;
   $('b-lang').textContent = t.langB;
   $('b-lang').setAttribute('aria-label', t.langAria);
+  $('b-privacy').textContent = L === 'de' ? 'Datenschutz' : 'Privacy';
   $('b-lang').lang = L === 'en' ? 'de' : 'en';
   $('b-home').textContent = L === 'de' ? '← Spiele' : '← Games';
   $('b-home').setAttribute('aria-label', L === 'de' ? 'Zurück zu allen Spielen' : 'Back to all games');

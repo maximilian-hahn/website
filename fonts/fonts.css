@@ -1,0 +1,5 @@
+/* Self-hosted so visitors' browsers never contact Google.
+   Both are variable fonts (one file covers every weight), latin subset.
+   Licensed under the SIL Open Font License, see OFL-*.txt. */
+@font-face{font-family:Bitter;font-style:normal;font-weight:100 900;font-display:swap;src:url(bitter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(inter-latin.woff2) format('woff2')}

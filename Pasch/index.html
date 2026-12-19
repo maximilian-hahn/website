@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pasch</title>
 <meta name="description" content="A browser dice game: five dice, three rolls a turn, thirteen boxes to fill. Play alone, against computer opponents, or pass-and-play with friends. English and German.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--rim:#5b3722;--felt:#1c6a43;--felt2:#0e4128;--ink:#f6f0e4;--mute:#cfc4b1;--brass:#e6b955;--hot:#ff6b57;--paper:#f7f2e8;--pen:#1d4fa8;--ds:clamp(50px,13vw,82px)}
 *{box-sizing:border-box;min-width:0}
@@ -110,6 +108,8 @@ td.just{animation:ink 1.2s ease-out}
  td{font-size:15px}
  .keys{display:none}
 }
+.legal{max-width:1180px;margin:0 auto;padding:4px max(16px,3vw) 24px;text-align:center;font-size:13px}
+.legal a{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -139,6 +139,7 @@ td.just{animation:ink 1.2s ease-out}
   </div>
   <section id="pad"><h2 id="padH"></h2><table id="sheet"></table></section>
 </main>
+<footer class="legal"><a href="../datenschutz.html" id="b-privacy"></a></footer>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="sheet" id="mbody"></div></div>
 
 <script>
@@ -421,6 +422,7 @@ function staticText() {
   $('sub').textContent = t.sub;
   $('b-home').textContent = t.home; $('b-home').setAttribute('aria-label', t.homeAria);
   $('b-rules').textContent = t.rulesB; $('b-new').textContent = t.newB;
+  $('b-privacy').textContent = L === 'de' ? 'Datenschutz' : 'Privacy';
   $('b-lang').textContent = t.langB; $('b-lang').setAttribute('aria-label', t.langAria); $('b-lang').lang = L === 'de' ? 'en' : 'de';
   $('padH').textContent = t.pad;
   $('keys').innerHTML = t.keys;
